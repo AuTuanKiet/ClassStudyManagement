@@ -1,0 +1,129 @@
+﻿@model List<ClassStudyManagement.Models.ClassMember>
+@{
+    ViewData["Title"] = "Thành viên lớp";
+    Layout = "_Layout";
+    var classroom = ViewBag.Class as ClassStudyManagement.Models.Classroom;
+}
+
+<div style="max-width: 900px; margin: 0 auto">
+    <div style="margin-bottom: 30px">
+        <h2 style="color: #2c3e50; margin: 0; font-size: 32px">👥 Thành viên lớp học</h2>
+        <p style="color: #7f8c8d; margin-top: 5px">Danh sách tất cả thành viên trong lớp</p>
+    </div>
+
+    @if (classroom != null)
+    {
+        <div style="background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin-bottom: 30px">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px">
+                <div>
+                    <h3 style="color: #2c3e50; margin: 0 0 10px 0; font-size: 24px;">@classroom.ClassName</h3>
+                    <p style="color: #7f8c8d; margin: 0;">@classroom.Description</p>
+                </div>
+                <div style="text-align: right">
+                    <div style="margin-bottom: 10px">
+                        <span style="color: #7f8c8d">Mã lớp:</span>
+                        <strong style="color: #3498db; font-size: 20px; font-family: monospace; margin-left: 10px;">@classroom.ClassCode</strong>
+                    </div>
+                    <div>
+                        <span style="color: #7f8c8d">Giáo viên:</span>
+                        <strong style="color: #2c3e50; margin-left: 10px;">@classroom.Teacher?.FullName</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div style="background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08)">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px">
+            <h3 style="color: #2c3e50; margin: 0">
+                📋 Danh sách thành viên
+                <span style="background: #3498db; color: white; padding: 4px 12px; border-radius: 20px; font-size: 14px; margin-left: 10px">
+                    @(Model?.Count ?? 0) thành viên
+                </span>
+            </h3>
+        </div>
+
+        @if (Model == null || !Model.Any())
+        {
+            <div class="alert alert-info" style="background: #d1ecf1; border: 1px solid #bee5eb; border-radius: 8px; padding: 20px; text-align: center;">
+                <strong>ℹ️ Thông báo:</strong> Chưa có học sinh nào tham gia lớp học này.
+            </div>
+        }
+        else
+        {
+            <div style="overflow-x: auto">
+                <table style="width: 100%; border-collapse: collapse">
+                    <thead>
+                        <tr style="background: #f8f9fa; border-bottom: 2px solid #dee2e6">
+                            <th style="padding: 15px; text-align: left; color: #2c3e50; font-weight: 600;">#</th>
+                            <th style="padding: 15px; text-align: left; color: #2c3e50; font-weight: 600;">Họ và tên</th>
+                            <th style="padding: 15px; text-align: left; color: #2c3e50; font-weight: 600;">Email</th>
+                            <th style="padding: 15px; text-align: left; color: #2c3e50; font-weight: 600;">Vai trò</th>
+                            <th style="padding: 15px; text-align: left; color: #2c3e50; font-weight: 600;">Ngày tham gia</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @{
+                            int index = 1;
+                        }
+                        @foreach (var member in Model)
+                        {
+                            <tr style="border-bottom: 1px solid #dee2e6; transition: background 0.2s;">
+                                <td style="padding: 15px; color: #7f8c8d;">@index</td>
+                                <td style="padding: 15px;">
+                                    <div style="display: flex; align-items: center;">
+                                        <div style="width: 40px; height: 40px; border-radius: 50%; background: #3498db; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 10px;">
+                                            @member.User?.FullName?.Substring(0, 1).ToUpper()
+                                        </div>
+                                        <strong style="color: #2c3e50;">@member.User?.FullName</strong>
+                                    </div>
+                                </td>
+                                <td style="padding: 15px; color: #7f8c8d;">@member.User?.Email</td>
+                                <td style="padding: 15px;">
+                                    @if (member.User?.Role == "Teacher")
+                                    {
+                                        <span style="background: #e74c3c; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">
+                                            👨‍🏫 Giáo viên
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span style="background: #3498db; color: white; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 600;">
+                                            👨‍🎓 Học sinh
+                                        </span>
+                                    }
+                                </td>
+                                <td style="padding: 15px; color: #7f8c8d;">
+                                    @member.JoinedAt.ToString("dd/MM/yyyy")
+                                </td>
+                            </tr>
+                            index++;
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    <div style="margin-top: 20px; text-align: center">
+        <a 
+            asp-controller="Home" 
+            asp-action="Index" 
+            class="btn btn-secondary" 
+            style="background: #95a5a6; border: none; padding: 12px 24px; border-radius: 6px; color: white; font-size: 16px; font-weight: 600; text-decoration: none; display: inline-block; cursor: pointer; transition: background 0.3s">
+            ← Quay về Dashboard
+        </a>
+    </div>
+</div>
+
+<style>
+    tbody tr:hover {
+        background: #f8f9fa !important;
+    }
+
+    .btn-secondary:hover {
+        background: #7f8c8d !important;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+</style>

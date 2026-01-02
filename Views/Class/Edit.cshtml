@@ -1,0 +1,112 @@
+﻿@model Classroom
+@{
+    ViewData["Title"] = "Chỉnh sửa lớp học";
+    Layout = "_Layout";
+}
+
+<div style="max-width: 600px; margin: 0 auto">
+    <div style="margin-bottom: 30px">
+        <h2 style="color: #2c3e50; margin: 0; font-size: 32px">✏️ Chỉnh sửa lớp học</h2>
+        <p style="color: #7f8c8d; margin-top: 5px">Cập nhật thông tin lớp học của bạn</p>
+    </div>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="alert alert-danger" style="background: #f8d7da; border: 1px solid #f5c6cb; border-radius: 8px; padding: 15px; margin-bottom: 20px; color: #721c24;">
+            <strong>❌ Lỗi:</strong> @ViewBag.Error
+        </div>
+    }
+
+    <div style="background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08)">
+        <form method="post" asp-action="Edit">
+            @Html.HiddenFor(m => m.ID)
+            @Html.HiddenFor(m => m.ClassCode)
+            @Html.HiddenFor(m => m.TeacherID)
+
+            <div class="form-group mb-3">
+                <label for="className" style="font-weight: 600; color: #2c3e50; margin-bottom: 8px; display: block">
+                    Tên lớp học <span style="color: red">*</span>
+                </label>
+                <input 
+                    type="text"
+                    id="className"
+                    name="className"
+                    class="form-control"
+                    placeholder="Ví dụ: Lập trình C# nâng cao"
+                    required
+                    style="padding: 12px; border: 2px solid #e0e0e0; border-radius: 6px; font-size: 16px; width: 100%"
+                    value="@Model.ClassName" />
+            </div>
+
+            <div class="form-group mb-3">
+                <label for="Description" style="font-weight: 600; color: #2c3e50; margin-bottom: 8px; display: block">
+                    Mô tả lớp học <span style="color: red">*</span>
+                </label>
+                <textarea 
+                    id="Description" 
+                    name="Description" 
+                    class="form-control"
+                    rows="4"
+                    placeholder="Mô tả về nội dung, mục tiêu của lớp học..."
+                    required
+                    style="padding: 12px; border: 2px solid #e0e0e0; border-radius: 6px; font-size: 16px; width: 100%; resize: vertical">@Model.Description</textarea>
+            </div>
+
+            <div class="form-group mb-4">
+                <label style="font-weight: 600; color: #2c3e50; margin-bottom: 8px; display: block">
+                    Mã lớp học
+                </label>
+                <div style="background: #f8f9fa; padding: 12px; border-radius: 6px; border: 2px solid #e0e0e0">
+                    <span style="font-size: 18px; font-weight: bold; color: #3498db; font-family: monospace;">@Model.ClassCode</span>
+                    <small style="display: block; color: #7f8c8d; margin-top: 5px;">Mã lớp không thể thay đổi</small>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px">
+                <button 
+                    type="submit" 
+                    class="btn btn-warning" 
+                    style="flex: 1; background: #f39c12; border: none; padding: 12px 24px; border-radius: 6px; color: white; font-size: 16px; font-weight: 600; cursor: pointer; transition: background 0.3s">
+                    💾 Lưu thay đổi
+                </button>
+                <a
+                    asp-controller="Home"
+                    asp-action="Index"
+                    class="btn btn-secondary"
+                    style="flex: 1; background: #95a5a6; border: none; padding: 12px 24px; border-radius: 6px; color: white; font-size: 16px; font-weight: 600; text-align: center; text-decoration: none; display: inline-block; cursor: pointer; transition: background 0.3s">
+                    ❌ Hủy bỏ
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <div style="margin-top: 20px; padding: 15px; background: #fff3cd; border-left: 4px solid #f39c12; border-radius: 6px">
+        <strong style="color: #2c3e50">⚠️ Lưu ý:</strong>
+        <ul style="margin: 10px 0 0 20px; color: #7f8c8d">
+            <li>Chỉ có thể chỉnh sửa tên và mô tả lớp học</li>
+            <li>Mã lớp học không thể thay đổi</li>
+            <li>Thành viên đã tham gia vẫn giữ nguyên sau khi chỉnh sửa</li>
+        </ul>
+    </div>
+</div>
+
+<style>
+    .form-control:focus {
+        outline: none;
+        border-color: #f39c12 !important;
+        box-shadow: 0 0 0 3px rgba(243, 156, 18, 0.1) !important;
+    }
+
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .btn-warning:hover {
+        background: #e67e22 !important;
+    }
+
+    .btn-secondary:hover {
+        background: #7f8c8d !important;
+    }
+</style>

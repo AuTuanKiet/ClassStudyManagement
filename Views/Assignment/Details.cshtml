@@ -1,0 +1,174 @@
+﻿@model ClassStudyManagement.Models.Assignment
+
+@{
+    ViewData["Title"] = "Chi tiết bài tập";
+    string? role = Context.Session.GetString("Role");
+    int? userId = Context.Session.GetInt32("UserID");
+    var userSubmission = Model.Submissions?.FirstOrDefault(s => s.StudentID == userId);
+    var submissionCount = Model.Submissions?.Count ?? 0;
+    var gradedCount = Model.Submissions?.Count(s => s.Score.HasValue) ?? 0;
+}
+
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">
+                    <i class="bi bi-clipboard-check"></i> Chi tiết bài tập
+                </h4>
+                @if (Model.IsAIGenerated)
+                {
+                    <span class="badge bg-info fs-6">
+                        <i class="bi bi-robot"></i> AI Generated
+                    </span>
+                }
+            </div>
+        </div>
+        <div class="card-body">
+            <h3 class="card-title">@Model.Title</h3>
+            
+            <div class="mb-3">
+                <span class="badge bg-primary me-2">@Model.Subject?.SubjectName</span>
+                <span class="badge bg-secondary me-2">@Model.Class?.ClassName</span>
+                @if (Model.DueDate < DateTime.Now)
+                {
+                    <span class="badge bg-danger">Đã hết hạn</span>
+                }
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <p class="mb-2">
+                        <i class="bi bi-person"></i> 
+                        <strong>Giáo viên:</strong> @Model.Teacher?.FullName
+                    </p>
+                    <p class="mb-2">
+                        <i class="bi bi-calendar"></i> 
+                        <strong>Ngày tạo:</strong> @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+                    </p>
+                </div>
+                <div class="col-md-6">
+                    <p class="mb-2">
+                        <i class="bi bi-clock"></i> 
+                        <strong>Hạn nộp:</strong> 
+                        <span class="@(Model.DueDate < DateTime.Now ? "text-danger" : "text-success")">
+                            @Model.DueDate.ToString("dd/MM/yyyy HH:mm")
+                        </span>
+                    </p>
+                    <p class="mb-2">
+                        <i class="bi bi-star"></i> 
+                        <strong>Điểm tối đa:</strong> @Model.MaxScore
+                    </p>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <h5><i class="bi bi-file-text"></i> Mô tả bài tập</h5>
+                <div class="border rounded p-3 bg-light">
+                    <pre style="white-space: pre-wrap; word-wrap: break-word; font-family: inherit;">@Model.Description</pre>
+                </div>
+            </div>
+
+            @if (role == "Teacher")
+            {
+                <div class="alert alert-info">
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <h4>@submissionCount</h4>
+                            <small>Bài nộp</small>
+                        </div>
+                        <div class="col-md-4">
+                            <h4>@gradedCount</h4>
+                            <small>Đã chấm</small>
+                        </div>
+                        <div class="col-md-4">
+                            <h4>@(submissionCount - gradedCount)</h4>
+                            <small>Chưa chấm</small>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if (role == "Student")
+            {
+                if (userSubmission != null)
+                {
+                    <div class="alert alert-@(userSubmission.Score.HasValue ? "success" : "info")">
+                        <h5><i class="bi bi-check-circle"></i> Bạn đã nộp bài</h5>
+                        <p class="mb-1">
+                            <strong>Thời gian nộp:</strong> @userSubmission.SubmittedAt.ToString("dd/MM/yyyy HH:mm")
+                        </p>
+                        @if (userSubmission.Score.HasValue)
+                        {
+                            <p class="mb-1">
+                                <strong>Điểm:</strong> <span class="fs-5">@userSubmission.Score / @Model.MaxScore</span>
+                            </p>
+                            @if (!string.IsNullOrEmpty(userSubmission.Feedback))
+                            {
+                                <p class="mb-0">
+                                    <strong>Nhận xét:</strong> @userSubmission.Feedback
+                                </p>
+                            }
+                        }
+                        else
+                        {
+                            <p class="mb-0 text-muted">Bài làm của bạn đang chờ được chấm điểm.</p>
+                        }
+                    </div>
+                }
+                else if (Model.DueDate > DateTime.Now)
+                {
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i> 
+                        Bạn chưa nộp bài tập này. Hãy nộp bài trước hạn!
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-danger">
+                        <i class="bi bi-x-circle"></i> 
+                        Bạn đã không nộp bài tập này. Bài tập đã quá hạn.
+                    </div>
+                }
+            }
+
+            <div class="d-flex gap-2 justify-content-end mt-4">
+                <a asp-action="Index" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Quay lại danh sách
+                </a>
+
+                @if (role == "Teacher" && Model.TeacherID == userId)
+                {
+                    <a asp-action="Submissions" asp-route-id="@Model.AssignmentID" class="btn btn-info">
+                        <i class="bi bi-list-ul"></i> Xem bài nộp (@submissionCount)
+                    </a>
+                    <a asp-action="Edit" asp-route-id="@Model.AssignmentID" class="btn btn-warning">
+                        <i class="bi bi-pencil"></i> Chỉnh sửa
+                    </a>
+                }
+
+                @if (role == "Student")
+                {
+                    @if (userSubmission == null)
+                    {
+                        <a asp-controller="Submission" asp-action="Submit" asp-route-assignmentId="@Model.AssignmentID" 
+                           class="btn btn-success">
+                            <i class="bi bi-upload"></i> Nộp bài
+                        </a>
+                    }
+                    else if (!userSubmission.Score.HasValue)
+                    {
+                        <a asp-controller="Submission" asp-action="Edit" asp-route-id="@userSubmission.SubmissionID" 
+                           class="btn btn-warning">
+                            <i class="bi bi-pencil"></i> Chỉnh sửa bài nộp
+                        </a>
+                    }
+                    <a asp-controller="Submission" asp-action="Details" asp-route-id="@userSubmission?.SubmissionID" 
+                       class="btn btn-primary" style="@(userSubmission == null ? "display:none" : "")">
+                        <i class="bi bi-eye"></i> Xem bài nộp của tôi
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</div>

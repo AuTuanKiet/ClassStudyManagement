@@ -1,0 +1,115 @@
+﻿@{
+    ViewData["Title"] = "Đăng ký tài khoản";
+}
+
+<style>
+    .form-container {
+        width: 400px;
+        margin: 60px auto;
+        padding: 30px;
+        background: #fff;
+        border: 1px solid black;
+        border-radius: 12px;
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.1);
+        font-family: Arial, sans-serif;
+    }
+
+    .form-container h2 {
+        font-size: 26px;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 20px;
+    }
+
+    .form-group {
+        margin-bottom: 15px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: bold;
+    }
+
+    input, select {
+        width: 100%;
+        padding: 10px;
+        margin-bottom: 15px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        font-size: 14px;
+    }
+
+    button {
+        width: 100%;
+        padding: 10px;
+        background: #28a745;
+        color: #fff;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 16px;
+    }
+
+    button:hover {
+        background: #0056d2;
+    }
+
+    .error {
+        color: red;
+        margin-bottom: 10px;
+        text-align: center;
+    }
+
+    .form-footer {
+        text-align: center;
+        margin-top: 15px;
+        font-size: 14px;
+    }
+</style>
+
+<div class="form-container">
+    <h2>Đăng ký tài khoản</h2>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="error">@ViewBag.Error</div>
+    }
+
+    <form method="post">
+        <div class="form-group">
+            <label>Họ và tên</label>
+            <input type="text" name="fullname" required />
+        </div>
+
+        <div class="form-group">
+            <label>Email</label>
+            <input type="email" name="email" required />
+        </div>
+
+        <div class="form-group">
+            <label>Mật khẩu</label>
+            <input type="password" name="password" required />
+        </div>
+
+        <div class="form-group">
+            <label>Xác nhận mật khẩu</label>
+            <input type="password" name="confirmPassword" required />
+        </div>
+
+        <div class="form-group">
+            <label>Vai trò</label>
+            <select name="role" required>
+                <option value="">-- Chọn vai trò --</option>
+                <option value="Student">Học sinh</option>
+                <option value="Teacher">Giáo viên</option>
+            </select>
+        </div>
+
+        <button type="submit">Đăng ký</button>
+    </form>
+
+    <div class="form-footer">
+        Đã có tài khoản? <a href="/Account/Login">Đăng nhập</a>
+    </div>
+</div>

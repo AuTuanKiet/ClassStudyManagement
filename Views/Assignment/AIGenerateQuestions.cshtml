@@ -1,0 +1,195 @@
+﻿@{
+    ViewData["Title"] = "AI Tạo câu hỏi";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-lg-4">
+            <div class="card shadow">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-robot"></i> AI Tạo câu hỏi
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <small>Nhập chủ đề và AI sẽ tự động tạo ra các câu hỏi trắc nghiệm, đúng/sai, và tự luận.</small>
+                    </div>
+
+                    <form id="generateQuestionsForm">
+                        <div class="mb-3">
+                            <label for="topic" class="form-label">
+                                Chủ đề <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" id="topic" class="form-control" 
+                                   placeholder="VD: Phương trình bậc hai" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="difficulty" class="form-label">
+                                Độ khó <span class="text-danger">*</span>
+                            </label>
+                            <select id="difficulty" class="form-select" required>
+                                <option value="easy">Dễ</option>
+                                <option value="medium" selected>Trung bình</option>
+                                <option value="hard">Khó</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="count" class="form-label">
+                                Số câu hỏi <span class="text-danger">*</span>
+                            </label>
+                            <input type="number" id="count" class="form-control" 
+                                   value="10" min="5" max="20" required />
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100" id="generateBtn">
+                            <i class="bi bi-magic"></i> Tạo câu hỏi
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div id="loadingArea" class="text-center py-5 d-none">
+                <div class="spinner-border text-success" role="status" style="width: 3rem; height: 3rem;">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-3 text-muted">
+                    <i class="bi bi-robot"></i> AI đang tạo câu hỏi...
+                </p>
+            </div>
+
+            <div id="questionsArea"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('#generateQuestionsForm').submit(function(e) {
+                e.preventDefault();
+                
+                var topic = $('#topic').val();
+                var difficulty = $('#difficulty').val();
+                var count = $('#count').val();
+
+                if (!topic) {
+                    alert('Vui lòng nhập chủ đề!');
+                    return;
+                }
+
+                $('#loadingArea').removeClass('d-none');
+                $('#questionsArea').html('');
+                $('#generateBtn').prop('disabled', true);
+
+                $.post('@Url.Action("GenerateQuestions", "Assignment")', {
+                    topic: topic,
+                    difficulty: difficulty,
+                    count: count
+                }, function(response) {
+                    $('#loadingArea').addClass('d-none');
+                    $('#generateBtn').prop('disabled', false);
+
+                    if (response.success) {
+                        displayQuestions(response.questions);
+                    } else {
+                        $('#questionsArea').html(
+                            '<div class="alert alert-danger">' +
+                            '<i class="bi bi-exclamation-triangle"></i> ' + response.message +
+                            '</div>'
+                        );
+                    }
+                }).fail(function() {
+                    $('#loadingArea').addClass('d-none');
+                    $('#generateBtn').prop('disabled', false);
+                    $('#questionsArea').html(
+                        '<div class="alert alert-danger">' +
+                        '<i class="bi bi-exclamation-triangle"></i> Lỗi khi kết nối với AI!' +
+                        '</div>'
+                    );
+                });
+            });
+
+            function displayQuestions(questions) {
+                var html = '<div class="d-flex justify-content-between align-items-center mb-3">';
+                html += '<h4><i class="bi bi-list-check text-success"></i> Câu hỏi đã tạo</h4>';
+                html += '<button class="btn btn-primary" onclick="copyQuestions()"><i class="bi bi-clipboard"></i> Copy tất cả</button>';
+                html += '</div>';
+                
+                questions.forEach(function(question, index) {
+                    var typeIcon = question.type === 'MultipleChoice' ? 'ui-checks' : 
+                                  question.type === 'TrueFalse' ? 'check-circle' : 'pencil';
+                    var typeText = question.type === 'MultipleChoice' ? 'Trắc nghiệm' : 
+                                  question.type === 'TrueFalse' ? 'Đúng/Sai' : 'Tự luận ngắn';
+                    var typeColor = question.type === 'MultipleChoice' ? 'primary' : 
+                                   question.type === 'TrueFalse' ? 'info' : 'warning';
+
+                    html += '<div class="card shadow-sm mb-3">';
+                    html += '<div class="card-body">';
+                    html += '<div class="d-flex justify-content-between align-items-start mb-2">';
+                    html += '<h6 class="mb-0">' + question.questionText + '</h6>';
+                    html += '<span class="badge bg-' + typeColor + '">';
+                    html += '<i class="bi bi-' + typeIcon + '"></i> ' + typeText;
+                    html += '</span>';
+                    html += '</div>';
+
+                    if (question.options && question.options.length > 0) {
+                        html += '<div class="mt-3">';
+                        question.options.forEach(function(option, optIndex) {
+                            var isCorrect = option === question.correctAnswer;
+                            var optionClass = isCorrect ? 'list-group-item-success' : '';
+                            html += '<div class="list-group-item ' + optionClass + ' border-0 py-1">';
+                            html += '<i class="bi bi-' + (isCorrect ? 'check-circle-fill text-success' : 'circle') + '"></i> ';
+                            html += option;
+                            html += '</div>';
+                        });
+                        html += '</div>';
+                    }
+
+                    if (question.explanation) {
+                        html += '<div class="mt-2 p-2 bg-light rounded">';
+                        html += '<small class="text-muted">';
+                        html += '<strong><i class="bi bi-lightbulb"></i> Giải thích:</strong> ' + question.explanation;
+                        html += '</small>';
+                        html += '</div>';
+                    }
+
+                    html += '</div>';
+                    html += '</div>';
+                });
+
+                html += '<div id="questionsContent" class="d-none">' + JSON.stringify(questions) + '</div>';
+                $('#questionsArea').html(html);
+            }
+        });
+
+        function copyQuestions() {
+            var questions = JSON.parse($('#questionsContent').text());
+            var text = '';
+            
+            questions.forEach(function(q, index) {
+                text += (index + 1) + '. ' + q.questionText + '\n';
+                if (q.options && q.options.length > 0) {
+                    q.options.forEach(function(opt, optIndex) {
+                        var letter = String.fromCharCode(65 + optIndex);
+                        text += '   ' + letter + '. ' + opt;
+                        if (opt === q.correctAnswer) text += ' (Đáp án đúng)';
+                        text += '\n';
+                    });
+                }
+                text += '   Giải thích: ' + q.explanation + '\n\n';
+            });
+
+            navigator.clipboard.writeText(text).then(function() {
+                alert('Đã copy câu hỏi vào clipboard!');
+            }).catch(function() {
+                alert('Không thể copy. Vui lòng copy thủ công!');
+            });
+        }
+    </script>
+}

@@ -1,0 +1,134 @@
+﻿@model ClassStudyManagement.Models.Submission
+
+@{
+    ViewData["Title"] = "Chỉnh sửa bài nộp";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Thông tin bài tập -->
+            <div class="card shadow mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-info-circle"></i> Thông tin bài tập
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <h4 class="card-title">@Model.Assignment.Title</h4>
+                    <div class="mb-3">
+                        <span class="badge bg-primary">@Model.Assignment.Subject?.SubjectName</span>
+                        <span class="badge bg-secondary">@Model.Assignment.Class?.ClassName</span>
+                        <span class="badge bg-@(Model.Status == "Submitted" ? "success" : Model.Status == "Late" ? "warning" : "info")">
+                            @(Model.Status == "Submitted" ? "Đã nộp" : Model.Status == "Late" ? "Nộp muộn" : Model.Status)
+                        </span>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <small class="text-muted">
+                                <i class="bi bi-clock"></i>
+                                Hạn nộp: <strong>@Model.Assignment.DueDate.ToString("dd/MM/yyyy HH:mm")</strong>
+                            </small>
+                        </div>
+                        <div class="col-md-6">
+                            <small class="text-muted">
+                                <i class="bi bi-calendar"></i>
+                                Đã nộp lúc: <strong>@Model.SubmittedAt.ToString("dd/MM/yyyy HH:mm")</strong>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form chỉnh sửa -->
+            <div class="card shadow">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0">
+                        <i class="bi bi-pencil"></i> Chỉnh sửa bài nộp
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show">
+                            <i class="bi bi-exclamation-triangle"></i> @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+                    @if (TempData["Info"] != null)
+                    {
+                        <div class="alert alert-info alert-dismissible fade show">
+                            <i class="bi bi-info-circle"></i> @TempData["Info"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <form asp-action="Edit" method="post" enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="submissionId" value="@Model.SubmissionID" />
+
+                        <div class="mb-3">
+                            <label for="content" class="form-label">
+                                Nội dung bài làm <span class="text-danger">*</span>
+                            </label>
+                            <textarea name="content" id="content" class="form-control" rows="10" required>@Model.Content</textarea>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(Model.FilePath))
+                        {
+                            <div class="mb-3">
+                                <label class="form-label">File đã đính kèm</label>
+                                <div class="d-flex align-items-center gap-2">
+                                    <a href="@Model.FilePath" target="_blank" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-file-earmark"></i> Xem file
+                                    </a>
+                                    <div class="form-check">
+                                        <input type="checkbox" name="removeFile" id="removeFile" class="form-check-input" value="true" />
+                                        <label for="removeFile" class="form-check-label">Xóa file này</label>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+
+                        <div class="mb-4">
+                            <label for="file" class="form-label">
+                                @(string.IsNullOrEmpty(Model.FilePath) ? "Đính kèm file mới" : "Thay thế bằng file mới")
+                            </label>
+                            <input type="file" name="file" id="file" class="form-control"
+                                   accept=".pdf,.doc,.docx,.txt,.zip,.rar,.jpg,.png" />
+                            <small class="text-muted">
+                                Định dạng: PDF, DOC, DOCX, TXT, ZIP, RAR, JPG, PNG. Kích thước tối đa: 10MB.
+                            </small>
+                        </div>
+
+                        <div class="d-flex gap-2 justify-content-between">
+                            <form asp-action="Delete" asp-route-id="@Model.SubmissionID" method="post"
+                                  onsubmit="return confirm('Bạn có chắc chắn muốn xóa bài nộp này?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-danger">
+                                    <i class="bi bi-trash"></i> Xóa bài nộp
+                                </button>
+                            </form>
+
+                            <div class="d-flex gap-2">
+                                <a asp-controller="Assignment" asp-action="Details" asp-route-id="@Model.AssignmentID"
+                                   class="btn btn-secondary">
+                                    <i class="bi bi-x-circle"></i> Hủy
+                                </a>
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="bi bi-check-circle"></i> Cập nhật
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

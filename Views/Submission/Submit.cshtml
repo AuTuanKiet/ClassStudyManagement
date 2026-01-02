@@ -1,0 +1,106 @@
+﻿@{
+    ViewData["Title"] = "Nộp bài tập";
+    var assignment = ViewBag.Assignment as ClassStudyManagement.Models.Assignment;
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Thông tin bài tập -->
+            <div class="card shadow mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-info-circle"></i> Thông tin bài tập
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <h4 class="card-title">@assignment.Title</h4>
+                    <div class="mb-3">
+                        <span class="badge bg-primary">@assignment.Subject?.SubjectName</span>
+                        <span class="badge bg-secondary">@assignment.Class?.ClassName</span>
+                    </div>
+                    <p class="card-text">@assignment.Description</p>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <small class="text-muted">
+                                <i class="bi bi-clock"></i>
+                                Hạn nộp: <strong class="@(assignment.DueDate < DateTime.Now ? "text-danger" : "text-success")">
+                                    @assignment.DueDate.ToString("dd/MM/yyyy HH:mm")
+                                </strong>
+                            </small>
+                        </div>
+                        <div class="col-md-6">
+                            <small class="text-muted">
+                                <i class="bi bi-star"></i>
+                                Điểm tối đa: <strong>@assignment.MaxScore</strong>
+                            </small>
+                        </div>
+                    </div>
+                    @if (assignment.DueDate < DateTime.Now)
+                    {
+                        <div class="alert alert-warning mt-3 mb-0">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            <strong>Chú ý:</strong> Bài tập đã quá hạn nộp. Bài nộp của bạn sẽ bị đánh dấu là "Nộp muộn".
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Form nộp bài -->
+            <div class="card shadow">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-upload"></i> Nộp bài tập
+                    </h5>
+                </div>
+                <div class="card-body">
+                    @if (TempData["Error"] != null) 
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show">
+                            <i class="bi bi-exclamation-triangle"></i> @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <form asp-controller="Submission" asp-action="Submit" method="post" enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="assignmentID" value="@assignment.AssignmentID"/>
+
+                        <div class="mb-3">
+                            <label for="content" class="form-label">
+                                Nội dung nộp bài <span class="text-danger">*</span>
+                            </label>
+                            <textarea name="content" id="content" class="form-control" rows="10" placeholder="Nhập nội dung bài làm của bạn..." required></textarea>
+                            <small class="text-muted">Hãy trình bày rõ ràng và chi tiết nội dung bài làm của bạn.</small>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="file" class="form-label">
+                                Đính kèm file (không bắt buộc)
+                            </label>
+                            <input type="file" name="file" id="file" class="form-control" accept=".pdf,.doc,.docx,.txt,.zip,.rar,.jpg,.png" />
+                            <small class="text-muted">
+                                Định dạng: PDF, DOC, DOCX, TXT, ZIP, RAR, JPG, PNG. Kích thước tối đa: 10MB.
+                            </small>
+                        </div>
+
+                        <div class="d-flex gap-2 justify-content-end">
+                            <a asp-controller="Assignment" asp-action="Details" asp-route-id="@assignment.AssignmentID" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Hủy
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle"></i> Nộp bài
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

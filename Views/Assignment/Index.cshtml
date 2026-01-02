@@ -1,0 +1,367 @@
+﻿@model IEnumerable<ClassStudyManagement.Models.Assignment>
+
+@{
+    ViewData["Title"] = "Danh sách bài tập";
+    string role = Context.Session.GetString("Role");
+    int? userId = Context.Session.GetInt32("UserID");
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-clipboard-check"></i> Danh sách bài tập</h2>
+        @if (role == "Teacher")
+        {
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Tạo bài tập mới
+            </a>
+        }
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="bi bi-check-circle"></i> @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="bi bi-exclamation-triangle"></i> @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Bộ lọc và tìm kiếm -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-light">
+            <h6 class="mb-0"><i class="bi bi-funnel"></i> Bộ lọc và tìm kiếm</h6>
+        </div>
+        <div class="card-body">
+            <form method="get" asp-action="Index" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Lọc theo lớp</label>
+                    <select name="classId" class="form-select">
+                        <option value="">-- Tất cả lớp --</option>
+                        @if (ViewBag.Classes != null)
+                        {
+                            @foreach (var cls in ViewBag.Classes as List<ClassStudyManagement.Models.Classroom>)
+                            {
+                                <option value="@cls.ID" selected="@(ViewBag.FilteredClass?.ID == cls.ID)">@cls.ClassName</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Lọc theo môn học</label>
+                    <select name="subjectId" class="form-select">
+                        <option value="">-- Tất cả môn học --</option>
+                        @if (ViewBag.Subjects != null)
+                        {
+                            @foreach (var subject in ViewBag.Subjects as List<ClassStudyManagement.Models.Subject>)
+                            {
+                                <option value="@subject.SubjectID" selected="@(ViewBag.FilteredSubject?.SubjectID == subject.SubjectID)">@subject.SubjectName</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Trạng thái</label>
+                    <select name="status" class="form-select">
+                        <option value="">-- Tất cả --</option>
+                        <option value="upcoming">Sắp đến hạn</option>
+                        <option value="active">Đang mở</option>
+                        <option value="overdue">Đã quá hạn</option>
+                        @if (role == "Student")
+                        {
+                            <option value="submitted">Đã nộp</option>
+                            <option value="not-submitted">Chưa nộp</option>
+                            <option value="graded">Đã chấm điểm</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12">
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search"></i> Tìm kiếm
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-clockwise"></i> Đặt lại
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Thống kê tổng quan (cho Teacher) -->
+    @if (role == "Teacher" && Model.Any())
+    {
+        var totalAssignments = Model.Count();
+        var activeAssignments = Model.Count(a => a.DueDate > DateTime.Now);
+        var overdueAssignments = Model.Count(a => a.DueDate <= DateTime.Now);
+        var totalSubmissions = Model.Sum(a => a.Submissions?.Count ?? 0);
+
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card text-center shadow-sm border-primary">
+                    <div class="card-body">
+                        <h3 class="text-primary">@totalAssignments</h3>
+                        <small class="text-muted">Tổng bài tập</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center shadow-sm border-success">
+                    <div class="card-body">
+                        <h3 class="text-success">@activeAssignments</h3>
+                        <small class="text-muted">Đang mở</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center shadow-sm border-danger">
+                    <div class="card-body">
+                        <h3 class="text-danger">@overdueAssignments</h3>
+                        <small class="text-muted">Đã hết hạn</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center shadow-sm border-info">
+                    <div class="card-body">
+                        <h3 class="text-info">@totalSubmissions</h3>
+                        <small class="text-muted">Tổng bài nộp</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Danh sách bài tập -->
+    @if (Model.Any())
+    {
+        <div class="row">
+            @foreach (var assignment in Model)
+            {
+                var isOverdue = assignment.DueDate < DateTime.Now;
+                var isUpcoming = assignment.DueDate <= DateTime.Now.AddDays(3) && !isOverdue;
+                var submissionCount = assignment.Submissions?.Count ?? 0;
+                var gradedCount = assignment.Submissions?.Count(s => s.Score.HasValue) ?? 0;
+                var userSubmission = assignment.Submissions?.FirstOrDefault(s => s.StudentID == userId);
+
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100 shadow-sm @(isOverdue ? "border-danger" : isUpcoming ? "border-warning" : "")">
+                        @if (isOverdue)
+                        {
+                            <div class="position-absolute top-0 end-0 m-2">
+                                <span class="badge bg-danger">Hết hạn</span>
+                            </div>
+                        }
+                        else if (isUpcoming)
+                        {
+                            <div class="position-absolute top-0 end-0 m-2">
+                                <span class="badge bg-warning">Sắp hết hạn</span>
+                            </div>
+                        }
+
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                @if (assignment.IsAIGenerated)
+                                {
+                                    <span class="badge bg-info me-2" title="Được tạo bởi AI">
+                                        <i class="bi bi-robot"></i> AI
+                                    </span>
+                                }
+                                @assignment.Title
+                            </h5>
+                            
+                            <div class="mb-2">
+                                <span class="badge bg-primary">@assignment.Subject?.SubjectName</span>
+                                <span class="badge bg-secondary">@assignment.Class?.ClassName</span>
+                            </div>
+
+                            <p class="card-text text-muted small" style="min-height: 60px;">
+                                @(assignment.Description.Length > 100 ? assignment.Description.Substring(0, 100) + "..." : assignment.Description)
+                            </p>
+
+                            <div class="mb-2">
+                                <small class="text-muted d-block">
+                                    <i class="bi bi-clock"></i> 
+                                    Hạn nộp: <strong class="@(isOverdue ? "text-danger" : isUpcoming ? "text-warning" : "")">
+                                        @assignment.DueDate.ToString("dd/MM/yyyy HH:mm")
+                                    </strong>
+                                </small>
+                                @if (isOverdue)
+                                {
+                                    var daysOverdue = (DateTime.Now - assignment.DueDate).Days;
+                                    <small class="text-danger d-block">
+                                        <i class="bi bi-exclamation-triangle"></i> Trễ @daysOverdue ngày
+                                    </small>
+                                }
+                                else if (isUpcoming)
+                                {
+                                    var daysLeft = (assignment.DueDate - DateTime.Now).Days;
+                                    var hoursLeft = (assignment.DueDate - DateTime.Now).Hours;
+                                    <small class="text-warning d-block">
+                                        <i class="bi bi-hourglass-split"></i> Còn @daysLeft ngày @hoursLeft giờ
+                                    </small>
+                                }
+                            </div>
+
+                            <div class="mb-3">
+                                <small class="text-muted">
+                                    <i class="bi bi-star"></i> Điểm tối đa: <strong>@assignment.MaxScore</strong>
+                                </small>
+                            </div>
+
+                            @if (role == "Teacher")
+                            {
+                                <div class="mb-3 pb-3 border-bottom">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <small><i class="bi bi-people"></i> Bài nộp:</small>
+                                        <span class="badge bg-info">@submissionCount</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center mt-1">
+                                        <small><i class="bi bi-check-circle"></i> Đã chấm:</small>
+                                        <span class="badge bg-success">@gradedCount</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center mt-1">
+                                        <small><i class="bi bi-clock-history"></i> Chưa chấm:</small>
+                                        <span class="badge bg-warning">@(submissionCount - gradedCount)</span>
+                                    </div>
+                                </div>
+                            }
+
+                            @if (role == "Student")
+                            {
+                                <div class="mb-3 pb-3 border-bottom">
+                                    @if (userSubmission != null)
+                                    {
+                                        <div class="alert alert-@(userSubmission.Score.HasValue ? "success" : "info") py-2 px-3 mb-0">
+                                            @if (userSubmission.Score.HasValue)
+                                            {
+                                                <div class="d-flex justify-content-between align-items-center">
+                                                    <small><i class="bi bi-check-circle-fill"></i> Đã chấm điểm</small>
+                                                    <strong>@userSubmission.Score / @assignment.MaxScore</strong>
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <small><i class="bi bi-check-circle"></i> Đã nộp - Chờ chấm điểm</small>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="alert alert-@(isOverdue ? "danger" : "warning") py-2 px-3 mb-0">
+                                            <small>
+                                                <i class="bi bi-@(isOverdue ? "x-circle" : "exclamation-triangle")"></i> 
+                                                @(isOverdue ? "Chưa nộp - Đã quá hạn" : "Chưa nộp")
+                                            </small>
+                                        </div>
+                                    }
+                                </div>
+                            }
+
+                            <div class="d-flex gap-2 flex-wrap">
+                                <a asp-action="Details" asp-route-id="@assignment.AssignmentID" class="btn btn-sm btn-outline-primary flex-fill">
+                                    <i class="bi bi-eye"></i> Chi tiết
+                                </a>
+                                
+                                @if (role == "Teacher")
+                                {
+                                    <a asp-action="Submissions" asp-route-id="@assignment.AssignmentID" 
+                                       class="btn btn-sm btn-info position-relative">
+                                        <i class="bi bi-list-ul"></i> Bài nộp
+                                        @if (submissionCount - gradedCount > 0)
+                                        {
+                                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                                @(submissionCount - gradedCount)
+                                            </span>
+                                        }
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@assignment.AssignmentID" class="btn btn-sm btn-outline-warning">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <form asp-action="Delete" asp-route-id="@assignment.AssignmentID" method="post" class="d-inline" 
+                                          onsubmit="return confirm('Bạn có chắc chắn muốn xóa bài tập này? Tất cả bài nộp sẽ bị xóa.');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                }
+                                else if (role == "Student")
+                                {
+                                    @if (userSubmission == null)
+                                    {
+                                        <a asp-controller="Submission" asp-action="Submit" asp-route-assignmentId="@assignment.AssignmentID" 
+                                           class="btn btn-sm btn-success flex-fill">
+                                            <i class="bi bi-upload"></i> Nộp bài
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a asp-controller="Submission" asp-action="Details" asp-route-id="@userSubmission.SubmissionID" 
+                                           class="btn btn-sm btn-success flex-fill">
+                                            <i class="bi bi-file-text"></i> Xem bài nộp
+                                        </a>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Phân trang (nếu cần) -->
+        @if (Model.Count() > 12)
+        {
+            <nav aria-label="Phân trang bài tập">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item disabled">
+                        <a class="page-link" href="#" tabindex="-1">Trước</a>
+                    </li>
+                    <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                    <li class="page-item"><a class="page-link" href="#">2</a></li>
+                    <li class="page-item"><a class="page-link" href="#">3</a></li>
+                    <li class="page-item">
+                        <a class="page-link" href="#">Sau</a>
+                    </li>
+                </ul>
+            </nav>
+        }
+    }
+    else
+    {
+        <div class="alert alert-info text-center py-5">
+            <i class="bi bi-info-circle fs-1 d-block mb-3"></i>
+            <h5>Chưa có bài tập nào</h5>
+            <p class="mb-0">
+                @if (role == "Teacher")
+                {
+                    <text>Bạn chưa tạo bài tập nào. <a asp-action="Create" class="alert-link">Tạo bài tập mới ngay!</a></text>
+                }
+                else
+                {
+                    <text>Chưa có bài tập nào được giao. Vui lòng kiểm tra lại sau.</text>
+                }
+            </p>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-dismiss alerts after 5 seconds
+        setTimeout(function() {
+            var alerts = document.querySelectorAll('.alert-dismissible');
+            alerts.forEach(function(alert) {
+                var bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+    </script>
+}

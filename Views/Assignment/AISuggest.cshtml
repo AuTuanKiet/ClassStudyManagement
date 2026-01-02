@@ -1,0 +1,186 @@
+﻿@{
+    ViewData["Title"] = "AI Gợi ý bài tập";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-lg-4">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-robot"></i> AI Gợi ý bài tập
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-lightbulb"></i>
+                        <small>Chọn môn học để AI gợi ý các bài tập phù hợp dựa trên nội dung và mục tiêu học tập.</small>
+                    </div>
+
+                    <form id="aiSuggestForm">
+                        <div class="mb-3">
+                            <label for="subjectId" class="form-label">
+                                Chọn môn học <span class="text-danger">*</span>
+                            </label>
+                            <select id="subjectId" class="form-select" required>
+                                <option value="">-- Chọn môn học --</option>
+                                @foreach (var subject in ViewBag.Subjects as List<ClassStudyManagement.Models.Subject>)
+                                {
+                                    <option value="@subject.SubjectID" data-name="@subject.SubjectName">
+                                        @subject.SubjectName
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="classId" class="form-label">
+                                Chọn lớp <span class="text-danger">*</span>
+                            </label>
+                            <select id="classId" class="form-select" required>
+                                <option value="">-- Chọn lớp --</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100" id="getSuggestionsBtn">
+                            <i class="bi bi-magic"></i> Lấy gợi ý từ AI
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div id="loadingArea" class="text-center py-5 d-none">
+                <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-3 text-muted">
+                    <i class="bi bi-robot"></i> AI đang phân tích và tạo gợi ý...
+                </p>
+            </div>
+
+            <div id="suggestionsArea"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Load classes when subject is selected
+            $('#subjectId').change(function() {
+                var subjectId = $(this).val();
+                if (subjectId) {
+                    $.get('@Url.Action("Index", "Class")', function(data) {
+                        // This is a simple implementation. You may need to adjust based on your API
+                        $('#classId').prop('disabled', false);
+                    });
+                } else {
+                    $('#classId').prop('disabled', true);
+                    $('#classId').html('<option value="">-- Chọn lớp --</option>');
+                }
+            });
+
+            $('#aiSuggestForm').submit(function(e) {
+                e.preventDefault();
+                
+                var subjectId = $('#subjectId').val();
+                var classId = $('#classId').val();
+                
+                if (!subjectId || !classId) {
+                    alert('Vui lòng chọn môn học và lớp!');
+                    return;
+                }
+
+                $('#loadingArea').removeClass('d-none');
+                $('#suggestionsArea').html('');
+                $('#getSuggestionsBtn').prop('disabled', true);
+
+                $.post('@Url.Action("GetAISuggestions", "Assignment")', { subjectId: subjectId }, function(response) {
+                    $('#loadingArea').addClass('d-none');
+                    $('#getSuggestionsBtn').prop('disabled', false);
+
+                    if (response.success) {
+                        displaySuggestions(response.suggestions, subjectId, classId);
+                    } else {
+                        $('#suggestionsArea').html(
+                            '<div class="alert alert-danger">' +
+                            '<i class="bi bi-exclamation-triangle"></i> ' + response.message +
+                            '</div>'
+                        );
+                    }
+                }).fail(function() {
+                    $('#loadingArea').addClass('d-none');
+                    $('#getSuggestionsBtn').prop('disabled', false);
+                    $('#suggestionsArea').html(
+                        '<div class="alert alert-danger">' +
+                        '<i class="bi bi-exclamation-triangle"></i> Lỗi khi kết nối với AI!' +
+                        '</div>'
+                    );
+                });
+            });
+
+            function displaySuggestions(suggestions, subjectId, classId) {
+                var html = '<h4 class="mb-4"><i class="bi bi-lightbulb-fill text-warning"></i> Gợi ý từ AI</h4>';
+                
+                suggestions.forEach(function(suggestion, index) {
+                    var difficultyColor = suggestion.difficulty === 'Easy' ? 'success' : 
+                                         suggestion.difficulty === 'Medium' ? 'warning' : 'danger';
+                    var difficultyText = suggestion.difficulty === 'Easy' ? 'Dễ' : 
+                                        suggestion.difficulty === 'Medium' ? 'Trung bình' : 'Khó';
+
+                    html += '<div class="card shadow-sm mb-3">';
+                    html += '<div class="card-body">';
+                    html += '<div class="d-flex justify-content-between align-items-start mb-2">';
+                    html += '<h5 class="card-title mb-0">' + suggestion.title + '</h5>';
+                    html += '<span class="badge bg-' + difficultyColor + '">' + difficultyText + '</span>';
+                    html += '</div>';
+                    html += '<p class="card-text text-muted">' + suggestion.description + '</p>';
+                    html += '<div class="d-flex justify-content-between align-items-center">';
+                    html += '<small class="text-muted">';
+                    html += '<i class="bi bi-calendar"></i> Thời gian đề xuất: ' + suggestion.estimatedDays + ' ngày';
+                    html += '</small>';
+                    html += '<button class="btn btn-primary btn-sm" onclick="createFromSuggestion(' + 
+                            subjectId + ', ' + classId + ', \'' + 
+                            suggestion.title.replace(/'/g, "\\'") + '\', \'' + 
+                            suggestion.description.replace(/'/g, "\\'") + '\', ' + 
+                            suggestion.estimatedDays + ')">';
+                    html += '<i class="bi bi-plus-circle"></i> Tạo bài tập';
+                    html += '</button>';
+                    html += '</div>';
+                    html += '</div>';
+                    html += '</div>';
+                });
+
+                $('#suggestionsArea').html(html);
+            }
+        });
+
+        function createFromSuggestion(subjectId, classId, title, description, estimatedDays) {
+            if (confirm('Bạn có muốn tạo bài tập từ gợi ý này?')) {
+                var form = $('<form>', {
+                    'method': 'POST',
+                    'action': '@Url.Action("CreateFromAI", "Assignment")'
+                });
+
+                form.append($('<input>', {
+                    'type': 'hidden',
+                    'name': '__RequestVerificationToken',
+                    'value': $('input[name="__RequestVerificationToken"]').val()
+                }));
+
+                form.append($('<input>', {'type': 'hidden', 'name': 'subjectId', 'value': subjectId}));
+                form.append($('<input>', {'type': 'hidden', 'name': 'classId', 'value': classId}));
+                form.append($('<input>', {'type': 'hidden', 'name': 'title', 'value': title}));
+                form.append($('<input>', {'type': 'hidden', 'name': 'description', 'value': description}));
+                form.append($('<input>', {'type': 'hidden', 'name': 'estimatedDays', 'value': estimatedDays}));
+
+                $('body').append(form);
+                form.submit();
+            }
+        }
+    </script>
+
+    @Html.AntiForgeryToken()
+}

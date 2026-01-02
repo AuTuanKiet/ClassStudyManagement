@@ -1,0 +1,75 @@
+﻿@{
+    ViewData["Title"] = "AI Statistics";
+}
+
+<div class="container mt-4">
+    <div class="card shadow">
+        <div class="card-header bg-info text-white">
+            <h4 class="mb-0">
+                <i class="bi bi-graph-up"></i> Thống kê sử dụng AI
+            </h4>
+        </div>
+        <div class="card-body">
+            <div class="row text-center">
+                <div class="col-md-4">
+                    <div class="border rounded p-4 bg-light">
+                        <h2 class="text-primary">@ViewBag.CurrentCount</h2>
+                        <p class="text-muted">Request hiện tại</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="border rounded p-4 bg-light">
+                        <h2 class="text-warning">@ViewBag.MaxCount</h2>
+                        <p class="text-muted">Giới hạn tối đa</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="border rounded p-4 bg-light">
+                        <h2 class="text-success">
+                            @{
+                                var timeSpan = (TimeSpan)ViewBag.TimeUntilReset;
+                                @($"{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}")
+                            }
+                        </h2>
+                        <p class="text-muted">Thời gian đến khi reset</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <div class="progress" style="height: 30px;">
+                    <div class="progress-bar @(ViewBag.CurrentCount >= ViewBag.MaxCount * 0.8 ? "bg-danger" : "bg-success")" 
+                         role="progressbar" 
+                         style="width: @((ViewBag.CurrentCount * 100.0 / ViewBag.MaxCount))%">
+                        @ViewBag.CurrentCount / @ViewBag.MaxCount
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <p>
+                    <strong>Lần reset cuối:</strong> @((DateTime)ViewBag.LastReset).ToString("dd/MM/yyyy HH:mm:ss")
+                </p>
+                <p>
+                    <strong>Lần reset tiếp theo:</strong> @((DateTime)ViewBag.LastReset).AddHours(1).ToString("dd/MM/yyyy HH:mm:ss")
+                </p>
+            </div>
+
+            @if (ViewBag.CurrentCount >= ViewBag.MaxCount * 0.9)
+            {
+                <div class="alert alert-warning mt-3">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <strong>Cảnh báo:</strong> Sắp đạt giới hạn request AI!
+                </div>
+            }
+
+            <form asp-action="ResetAICounter" method="post" class="mt-4">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-danger" 
+                        onclick="return confirm('Bạn có chắc muốn reset counter?')">
+                    <i class="bi bi-arrow-clockwise"></i> Reset Counter
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

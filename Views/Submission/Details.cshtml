@@ -1,0 +1,119 @@
+﻿@model ClassStudyManagement.Models.Submission
+
+@{
+    ViewData["Title"] = "Chi tiết bài nộp";
+    string role = Context.Session.GetString("Role");
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-file-earmark-text"></i> Chi tiết bài nộp
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <!-- Thông tin bài tập -->
+                    <div class="mb-4">
+                        <h5>Bài tập: @Model.Assignment.Title</h5>
+                        <div class="mb-2">
+                            <span class="badge bg-primary">@Model.Assignment.Subject?.SubjectName</span>
+                            <span class="badge bg-secondary">@Model.Assignment.Class?.ClassName</span>
+                        </div>
+                    </div>
+
+                    <!-- Thông tin học sinh -->
+                    @if (role == "Teacher")
+                    {
+                        <div class="mb-3">
+                            <strong>Học sinh:</strong> @Model.Student.FullName (@Model.Student.Email)
+                        </div>
+                    }
+
+                    <!-- Trạng thái -->
+                    <div class="mb-3">
+                        <strong>Trạng thái:</strong>
+                        <span class="badge bg-@(Model.Status == "Submitted" ? "success" : Model.Status == "Late" ? "warning" : Model.Status == "Graded" ? "info" : "secondary")">
+                            @(Model.Status == "Submitted" ? "Đã nộp" :
+                                                        Model.Status == "Late" ? "Nộp muộn" :
+                                                        Model.Status == "Graded" ? "Đã chấm điểm" : Model.Status)
+                        </span>
+                    </div>
+
+                    <!-- Thời gian -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>Thời gian nộp:</strong> @Model.SubmittedAt.ToString("dd/MM/yyyy HH:mm")
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Hạn nộp:</strong> @Model.Assignment.DueDate.ToString("dd/MM/yyyy HH:mm")
+                        </div>
+                    </div>
+
+                    <!-- Nội dung bài làm -->
+                    <div class="mb-3">
+                        <strong>Nội dung bài làm:</strong>
+                        <div class="border rounded p-3 mt-2 bg-light">
+                            @Model.Content
+                        </div>
+                    </div>
+
+                    <!-- File đính kèm -->
+                    @if (!string.IsNullOrEmpty(Model.FilePath))
+                    {
+                        <div class="mb-3">
+                            <strong>File đính kèm:</strong>
+                            <div class="mt-2">
+                                <a href="@Model.FilePath" target="_blank" class="btn btn-outline-primary">
+                                    <i class="bi bi-download"></i> Tải xuống file
+                                </a>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Điểm và phản hồi -->
+                    @if (Model.Score.HasValue)
+                    {
+                        <div class="alert alert-success">
+                            <h5><i class="bi bi-star-fill"></i> Đã chấm điểm</h5>
+                            <p class="mb-2"><strong>Điểm:</strong> @Model.Score / @Model.Assignment.MaxScore</p>
+                            @if (!string.IsNullOrEmpty(Model.Feedback))
+                            {
+                                <p class="mb-0"><strong>Nhận xét:</strong> @Model.Feedback</p>
+                            }
+                            @if (Model.GradedAt.HasValue)
+                            {
+                                <small class="text-muted">Chấm lúc: @Model.GradedAt.Value.ToString("dd/MM/yyyy HH:mm")</small>
+                            }
+                        </div>
+                    }
+
+                    <!-- Nút hành động -->
+                    <div class="d-flex gap-2 justify-content-end mt-4">
+                        <a asp-controller="Assignment" asp-action="Details" asp-route-id="@Model.AssignmentID"
+                           class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Quay lại
+                        </a>
+
+                        @if (role == "Student" && !Model.Score.HasValue)
+                        {
+                            <a asp-action="Edit" asp-route-id="@Model.SubmissionID" class="btn btn-warning">
+                                <i class="bi bi-pencil"></i> Chỉnh sửa
+                            </a>
+                        }
+
+                        @if (role == "Teacher" && !Model.Score.HasValue)
+                        {
+                            <a asp-controller="Assignment" asp-action="Grade" asp-route-submissionId="@Model.SubmissionID"
+                               class="btn btn-success">
+                                <i class="bi bi-check-circle"></i> Chấm điểm
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

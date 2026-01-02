@@ -1,0 +1,97 @@
+﻿@model IEnumerable<ClassStudyManagement.Models.Subject>
+@{
+    ViewData["Title"] = "Danh sách môn học";
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="fw-bold">📚 Danh sách môn học</h2>
+        </div>
+        @if (Context.Session.GetString("Role") == "Teacher")
+        {
+            <div class="col text-end">
+                <a class="btn btn-success" asp-controller="Subject" asp-action="Create">
+                    <i class="bi bi-plus-circle"></i> Tạo môn học mới
+                </a>
+            </div>
+        }
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (Model.Any())
+    {
+        <div class="row">
+            @foreach (var subject in Model)
+            {
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="card-title text-primary fw-bold">@subject.SubjectName</h5>
+                                @if (!string.IsNullOrEmpty(subject.SubjectCode))
+                                {
+                                    <span class="badge bg-info">@subject.SubjectCode</span>
+                                }
+                            </div>
+                            
+                            @if (!string.IsNullOrEmpty(subject.Description))
+                            {
+                                <p class="card-text text-muted">
+                                    @(subject.Description.Length > 100 ? subject.Description.Substring(0, 100) + "..." : subject.Description)
+                                </p>
+                            }
+
+                            <div class="text-muted small mb-3">
+                                <i class="bi bi-calendar"></i> @subject.CreatedAt.ToString("dd/MM/yyyy")
+                            </div>
+
+                            <div class="d-flex gap-2 flex-wrap">
+                                <a asp-action="Details" asp-route-id="@subject.SubjectID" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i> Chi tiết
+                                </a>
+                                
+                                @if (Context.Session.GetString("Role") == "Teacher")
+                                {
+                                    <a asp-action="Edit" asp-route-id="@subject.SubjectID" class="btn btn-sm btn-outline-warning">
+                                        <i class="bi bi-pencil"></i> Sửa
+                                    </a>
+                                    <a asp-action="AssignToClass" asp-route-id="@subject.SubjectID" class="btn btn-sm btn-outline-info">
+                                        <i class="bi bi-link-45deg"></i> Gán vào lớp
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info text-center">
+            <i class="bi bi-info-circle fs-1"></i>
+            <p class="mt-3 mb-0">Chưa có môn học nào. 
+                @if (Context.Session.GetString("Role") == "Teacher")
+                {
+                    <a asp-action="Create">Tạo môn học mới ngay!</a>
+                }
+            </p>
+        </div>
+    }
+</div>

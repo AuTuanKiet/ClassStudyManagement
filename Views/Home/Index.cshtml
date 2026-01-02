@@ -1,0 +1,264 @@
+﻿@model List<ClassStudyManagement.Models.Classroom>
+@using Microsoft.AspNetCore.Http
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "_Layout";
+
+    var name = Context.Session.GetString("FullName");
+    var role = Context.Session.GetString("Role");
+    
+    // Tính toán dữ liệu thực tế cho Teacher
+    // FIX: Use Students.Count property instead of non-existent StudentCount
+    var totalStudents = Model?.Sum(c => c.Students != null ? c.Students.Count : 0) ?? 0;
+    var classLabels = Model?.Select(c => c.ClassName).ToList() ?? new List<string>();
+    var studentCounts = Model?.Select(c => c.Students != null ? c.Students.Count : 0).ToList() ?? new List<int>();
+}
+
+<div style="margin-bottom: 30px">
+    <h2 style="color: #2c3e50; margin: 0; font-size: 32px">📊 Dashboard lớp học</h2>
+    <p style="color: #7f8c8d; margin-top: 5px">Xem tổng quan về hoạt động học tập của bạn</p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success" style="background: #d4edda; border: 1px solid #c3e6cb; border-radius: 8px; padding: 15px; margin-bottom: 20px; color: #155724">
+        <strong>✅ Thành công:</strong> @TempData["Success"]
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger" style="background: #f8d7da; border: 1px solid #f5c6cb; border-radius: 8px; padding: 15px; margin-bottom: 20px; color: #721c24">
+        <strong>❌ Lỗi:</strong> @TempData["Error"]
+    </div>
+}
+
+@if (role == "Teacher")
+{
+    <!-- TEACHER DASHBOARD -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 20px">
+        <div class="stat-card">
+            <div class="stat-icon">📘</div>
+            <div class="stat-label">Tổng số lớp học</div>
+            <div class="stat-value">@(Model?.Count ?? 0)</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-label">Tổng học sinh</div>
+            <div class="stat-value">@totalStudents</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">📝</div>
+            <div class="stat-label">Bài tập mở</div>
+            <div class="stat-value">@(ViewBag.OpenAssignments ?? 0)</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-label">Bài chưa chấm</div>
+            <div class="stat-value">@(ViewBag.UnmarkedSubmissions ?? 0)</div>
+        </div>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <div style="margin-top: 40px; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08)">
+            <h3 style="color: #2c3e50; margin-top: 0">📈 Số học sinh theo lớp</h3>
+            <canvas id="teacherChart" height="100"></canvas>
+        </div>
+
+        <script>
+            new Chart(document.getElementById('teacherChart'), {
+                type: 'bar',
+                data: {
+                    labels: [@Html.Raw(string.Join(",", Model?.Select(c => $"'{c.ClassName}'") ?? new string[0]))],
+                    datasets: [{
+                        label: 'Số học sinh',
+                        data: [@Html.Raw(string.Join(",", Model?.Select(c => c.Students != null ? c.Students.Count : 0) ?? new int[0]))],
+                        backgroundColor: 'rgba(52, 152, 219, 0.8)',
+                        borderColor: 'rgba(52, 152, 219, 1)',
+                        borderWidth: 2,
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 5
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        </script>
+    }
+}
+
+@if (role == "Student")
+{
+    var completedCount = ViewBag.CompletedAssignments ?? 0;
+    var pendingCount = ViewBag.PendingAssignments ?? 0;
+    var totalAssignments = completedCount + pendingCount;
+    
+    <!-- STUDENT DASHBOARD -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 20px">
+        <div class="stat-card">
+            <div class="stat-icon">📚</div>
+            <div class="stat-label">Lớp đã tham gia</div>
+            <div class="stat-value">@(Model?.Count ?? 0)</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">📝</div>
+            <div class="stat-label">Bài chưa nộp</div>
+            <div class="stat-value">@pendingCount</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon">✅</div>
+            <div class="stat-label">Bài đã hoàn thành</div>
+            <div class="stat-value">@completedCount</div>
+        </div>
+    </div>
+
+    @if (totalAssignments > 0)
+    {
+        <div style="margin-top: 40px; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.08);">
+            <h3 style="color: #2c3e50; margin-top: 0;">📊 Tỷ lệ hoàn thành bài tập</h3>
+            <div class="chart-container-pie">
+                <canvas id="studentChart"></canvas>
+            </div>
+        </div>
+
+        <script>
+            var completedCount = @(ViewData["CompletedAssignments"] ?? 10);
+            var pendingCount = @(ViewData["PendingAssignments"] ?? 2);
+            
+            new Chart(document.getElementById('studentChart'), {
+                type: 'pie',
+                data: {
+                    labels: ['Đã hoàn thành', 'Chưa hoàn thành'],
+                    datasets: [{
+                        data: [completedCount, pendingCount],
+                        backgroundColor: [
+                            'rgba(46, 204, 113, 0.8)',
+                            'rgba(231, 76, 60, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(46, 204, 113, 1)',
+                            'rgba(231, 76, 60, 1)'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 15,
+                                font: {
+                                    size: 14
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        </script>
+    }
+}
+
+<!-- DANH SÁCH LỚP HỌC -->
+<div style="margin-top: 50px">
+    <h3 style="color: #2c3e50;">📚 Danh sách lớp học của bạn</h3>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="alert alert-info mt-3" style="background: #d1ecf1; border: 1px solid #bee5eb; border-radius: 8px; padding: 20px;">
+            <strong>ℹ️ Thông báo:</strong> Bạn chưa có lớp học nào.
+            @if (role == "Teacher")
+            {
+                <a class="btn btn-primary ms-2" asp-controller="Class" asp-action="Create" style="background: #3498db; border: none; padding: 8px 16px; border-radius: 6px; color: white; text-decoration: none; display: inline-block;">+ Tạo lớp mới</a>
+            }
+            else if (role == "Student")
+            {
+                <a class="btn btn-success ms-2" asp-controller="Class" asp-action="Join" style="background: #2ecc71; border: none; padding: 8px 16px; border-radius: 6px; color: white; text-decoration: none; display: inline-block;">+ Tham gia lớp</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="row mt-3">
+            @foreach (var c in Model)
+            {
+                <div class="col-md-4 mb-3">
+                    <div class="card shadow-sm border-0" style="border-radius: 10px; overflow: hidden;">
+                        <div class="card-body" style="padding: 20px;">
+                            <h5 class="card-title" style="color: #2c3e50; font-weight: bold;">@c.ClassName</h5>
+                            <p style="color: #7f8c8d;">@c.Description</p>
+
+                            <p style="margin-top: 10px;"><small style="color: #95a5a6;">Mã lớp: <strong style="color: #3498db;">@c.ClassCode</strong></small></p>
+
+                            <a class="btn btn-outline-primary btn-sm" asp-controller="Class" asp-action="Members" asp-route-id="@c.ID" style="margin-right: 5px;">Xem thành viên</a>
+
+                            @if (role == "Teacher")
+                            {
+                                <a class="btn btn-outline-warning btn-sm" asp-controller="Class" asp-action="Edit" asp-route-id="@c.ID">Chỉnh sửa</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .stat-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        padding: 25px;
+        text-align: center;
+        transition: transform 0.3s, box-shadow 0.3s;
+        border-left: 4px solid #3498db;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .stat-icon {
+        font-size: 40px;
+        margin-bottom: 10px;
+    }
+
+    .stat-label {
+        font-size: 14px;
+        color: #7f8c8d;
+        margin-bottom: 8px;
+    }
+
+    .stat-value {
+        font-size: 32px;
+        font-weight: bold;
+        color: #2c3e50;
+    }
+
+    .chart-container-pie {
+        max-width: 450px;
+        margin: 20px auto;
+    }
+</style>
