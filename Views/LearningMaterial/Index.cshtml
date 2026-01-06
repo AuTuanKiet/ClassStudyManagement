@@ -1,0 +1,173 @@
+﻿@model IEnumerable<ClassStudyManagement.Models.LearningMaterial>
+@{
+    ViewData["Title"] = "Tài liệu học tập";
+    var role = Context.Session.GetString("Role");
+    var userId = Context.Session.GetInt32("UserID");
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="bi bi-folder text-primary"></i> Tài liệu học tập
+        </h2>
+        @if (role == "Teacher")
+        {
+            <a asp-action="Upload" class="btn btn-success">
+                <i class="bi bi-cloud-upload"></i> Upload tài liệu
+            </a>
+        }
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="bi bi-check-circle"></i> @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="bi bi-exclamation-triangle"></i> @TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Form lọc -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" asp-action="Index" class="row g-3">
+                <div class="col-md-5">
+                    <label class="form-label">Lọc theo lớp</label>
+                    <select name="classId" class="form-select">
+                        <option value="">-- Tất cả lớp --</option>
+                        @if (ViewBag.Classes != null)
+                        {
+                            @foreach (var cls in ViewBag.Classes as List<ClassStudyManagement.Models.Classroom>)
+                            {
+                                <option value="@cls.ID" selected="@(ViewBag.FilteredClass?.ID == cls.ID)">@cls.ClassName</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label">Lọc theo môn học</label>
+                    <select name="subjectId" class="form-select">
+                        <option value="">-- Tất cả môn học --</option>
+                        @if (ViewBag.Subjects != null)
+                        {
+                            @foreach (var subject in ViewBag.Subjects as List<ClassStudyManagement.Models.Subject>)
+                            {
+                                <option value="@subject.SubjectID" selected="@(ViewBag.FilteredSubject?.SubjectID == subject.SubjectID)">@subject.SubjectName</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">&nbsp;</label>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search"></i> Lọc
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-clockwise"></i>
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Danh sách tài liệu -->
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info text-center">
+            <i class="bi bi-info-circle"></i>
+            <strong>Chưa có tài liệu nào!</strong>
+            @if (role == "Teacher")
+            {
+                <p class="mb-0">Hãy upload tài liệu đầu tiên cho lớp học của bạn.</p>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var material in Model)
+            {
+                var timeAgo = DateTime.Now - material.UploadedAt;
+                var timeString = timeAgo.TotalMinutes < 60 
+                    ? $"{(int)timeAgo.TotalMinutes} phút trước"
+                    : timeAgo.TotalHours < 24 
+                        ? $"{(int)timeAgo.TotalHours} giờ trước"
+                        : $"{(int)timeAgo.TotalDays} ngày trước";
+
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div class="text-center" style="font-size: 3rem;">
+                                    <i class="@material.FileIcon"></i>
+                                </div>
+                                @if (role == "Teacher" && material.UploadedBy == userId)
+                                {
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-light" type="button" data-bs-toggle="dropdown">
+                                            <i class="bi bi-three-dots-vertical"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li>
+                                                <form asp-action="Delete" asp-route-id="@material.MaterialID" method="post" 
+                                                      onsubmit="return confirm('Bạn có chắc muốn xóa tài liệu này?');">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="dropdown-item text-danger">
+                                                        <i class="bi bi-trash"></i> Xóa
+                                                    </button>
+                                                </form>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                }
+                            </div>
+                            
+                            <h5 class="card-title text-truncate" title="@material.Title">
+                                @material.Title
+                            </h5>
+                            
+                            @if (!string.IsNullOrEmpty(material.Description))
+                            {
+                                <p class="card-text text-muted small" style="height: 40px; overflow: hidden;">
+                                    @(material.Description.Length > 80 ? material.Description.Substring(0, 80) + "..." : material.Description)
+                                </p>
+                            }
+
+                            <div class="mb-2">
+                                <small class="text-muted">
+                                    <i class="bi bi-mortarboard"></i> @material.Class?.ClassName
+                                    <br/>
+                                    <i class="bi bi-book"></i> @material.Subject?.SubjectName
+                                    <br/>
+                                    <i class="bi bi-person-circle"></i> @material.Uploader?.FullName
+                                    <br/>
+                                    <i class="bi bi-clock"></i> @timeString
+                                </small>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-light">
+                            <div class="d-flex gap-2 justify-content-between">
+                                <a asp-action="Details" asp-route-id="@material.MaterialID" 
+                                   class="btn btn-sm btn-outline-primary flex-grow-1">
+                                    <i class="bi bi-eye"></i> Chi tiết
+                                </a>
+                                <a asp-action="Download" asp-route-id="@material.MaterialID" 
+                                   class="btn btn-sm btn-success">
+                                    <i class="bi bi-download"></i> Tải
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

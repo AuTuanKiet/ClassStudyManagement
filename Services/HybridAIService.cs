@@ -1,18 +1,24 @@
-﻿namespace ClassStudyManagement.Services
+﻿using OpenAI.Chat;
+
+namespace ClassStudyManagement.Services
 {
     public class HybridAIService : IAIService
     {
         private readonly OpenAIService _openAIService;
-        private readonly MockAIService _mockService;
-        private readonly ILogger<HybridAIService> _logger;
+        private readonly MockAIService _mockAIService;
+        private readonly IConfiguration _configuration;
 
-        public HybridAIService(
-            IConfiguration configuration,
-            ILogger<HybridAIService> logger)
+        public HybridAIService(IConfiguration configuration)
         {
+            _configuration = configuration;
             _openAIService = new OpenAIService(configuration);
-            _mockService = new MockAIService();
-            _logger = logger;
+            _mockAIService = new MockAIService();
+        }
+
+        private bool UseRealAI()
+        {
+            var useReal = _configuration["AI:UseRealAPI"];
+            return !string.IsNullOrEmpty(useReal) && bool.Parse(useReal);
         }
 
         public async Task<List<AssignmentSuggestion>> SuggestAssignmentsAsync(
@@ -20,19 +26,10 @@
             string? subjectDescription = null, 
             int count = 5)
         {
-            try
-            {
-                // Thử dùng OpenAI trước
-                return await _openAIService.SuggestAssignmentsAsync(
-                    subjectName, subjectDescription, count);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning($"OpenAI failed, using mock service: {ex.Message}");
-                // Fallback về Mock nếu OpenAI fail
-                return await _mockService.SuggestAssignmentsAsync(
-                    subjectName, subjectDescription, count);
-            }
+            if (UseRealAI())
+                return await _openAIService.SuggestAssignmentsAsync(subjectName, subjectDescription, count);
+            else
+                return await _mockAIService.SuggestAssignmentsAsync(subjectName, subjectDescription, count);
         }
 
         public async Task<List<Question>> GenerateQuestionsAsync(
@@ -40,15 +37,10 @@
             string difficulty, 
             int count = 10)
         {
-            try
-            {
+            if (UseRealAI())
                 return await _openAIService.GenerateQuestionsAsync(topic, difficulty, count);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning($"OpenAI failed, using mock service: {ex.Message}");
-                return await _mockService.GenerateQuestionsAsync(topic, difficulty, count);
-            }
+            else
+                return await _mockAIService.GenerateQuestionsAsync(topic, difficulty, count);
         }
 
         public async Task<string> GenerateAssignmentDescriptionAsync(
@@ -56,17 +48,43 @@
             string subjectName, 
             string level = "intermediate")
         {
-            try
-            {
-                return await _openAIService.GenerateAssignmentDescriptionAsync(
-                    title, subjectName, level);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning($"OpenAI failed, using mock service: {ex.Message}");
-                return await _mockService.GenerateAssignmentDescriptionAsync(
-                    title, subjectName, level);
-            }
+            if (UseRealAI())
+                return await _openAIService.GenerateAssignmentDescriptionAsync(title, subjectName, level);
+            else
+                return await _mockAIService.GenerateAssignmentDescriptionAsync(title, subjectName, level);
+        }
+
+        public async Task<GradingResult> GradeSubmissionAsync(
+            string assignmentTitle, 
+            string assignmentDescription, 
+            string submissionContent, 
+            double maxScore)
+        {
+            if (UseRealAI())
+                return await _openAIService.GradeSubmissionAsync(assignmentTitle, assignmentDescription, submissionContent, maxScore);
+            else
+                return await _mockAIService.GradeSubmissionAsync(assignmentTitle, assignmentDescription, submissionContent, maxScore);
+        }
+
+        public async Task<PlagiarismResult> CheckPlagiarismAsync(
+            string submissionContent, 
+            List<string> otherSubmissions)
+        {
+            if (UseRealAI())
+                return await _openAIService.CheckPlagiarismAsync(submissionContent, otherSubmissions);
+            else
+                return await _mockAIService.CheckPlagiarismAsync(submissionContent, otherSubmissions);
+        }
+
+        public async Task<ChatbotResponse> ChatAsync(
+            string question, 
+            string? subject = null, 
+            List<ChatMessage>? conversationHistory = null)
+        {
+            if (UseRealAI())
+                return await _openAIService.ChatAsync(question, subject, conversationHistory);
+            else
+                return await _mockAIService.ChatAsync(question, subject, conversationHistory);
         }
     }
 }

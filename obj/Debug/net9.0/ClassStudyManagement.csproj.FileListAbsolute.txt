@@ -141,3 +141,4 @@ D:\ChuyenDeTongHop\ClassStudyManagement\ClassStudyManagement\bin\Debug\net9.0\Op
 D:\ChuyenDeTongHop\ClassStudyManagement\ClassStudyManagement\bin\Debug\net9.0\Polly.dll
 D:\ChuyenDeTongHop\ClassStudyManagement\ClassStudyManagement\bin\Debug\net9.0\Polly.Core.dll
 D:\ChuyenDeTongHop\ClassStudyManagement\ClassStudyManagement\bin\Debug\net9.0\System.Net.ServerSentEvents.dll
+D:\ChuyenDeTongHop\ClassStudyManagement\ClassStudyManagement\obj\Debug\net9.0\ClassStudyManagement.sourcelink.json

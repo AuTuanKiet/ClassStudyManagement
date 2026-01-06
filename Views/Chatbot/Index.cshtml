@@ -1,0 +1,420 @@
+﻿@model List<ClassStudyManagement.Models.ChatHistory>
+@{
+    ViewData["Title"] = "Chatbot AI";
+    var subjects = ViewBag.Subjects as List<ClassStudyManagement.Models.Subject>;
+    var selectedSubjectId = ViewBag.SelectedSubjectId as int?;
+}
+
+<div class="container-fluid mt-4" style="height: calc(100vh - 100px);">
+    <div class="row h-100">
+        <!-- Sidebar -->
+        <div class="col-md-3 border-end bg-light h-100">
+            <div class="p-3">
+                <h5 class="mb-3">
+                    <i class="bi bi-robot text-primary"></i> Trợ Lý AI
+                </h5>
+
+                <!-- Subject Filter -->
+                <div class="mb-3">
+                    <label class="form-label">Chọn môn học:</label>
+                    <select id="subjectFilter" class="form-select">
+                        <option value="">Tất cả môn học</option>
+                        @if (subjects != null)
+                        {
+                            foreach (var subject in subjects)
+                            {
+                                <option value="@subject.SubjectID" selected="@(selectedSubjectId == subject.SubjectID)">
+                                    @subject.SubjectName
+                                </option>
+                            }
+                        }
+                    </select>
+                </div>
+
+                <!-- Quick Questions -->
+                <div class="mb-3">
+                    <label class="form-label">Câu hỏi gợi ý:</label>
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-sm btn-outline-primary text-start quick-question" 
+                                data-question="Giải thích khái niệm này cho tôi">
+                            <i class="bi bi-lightbulb"></i> Giải thích khái niệm
+                        </button>
+                        <button class="btn btn-sm btn-outline-success text-start quick-question" 
+                                data-question="Cho tôi một ví dụ minh họa">
+                            <i class="bi bi-card-list"></i> Xem ví dụ
+                        </button>
+                        <button class="btn btn-sm btn-outline-info text-start quick-question" 
+                                data-question="Hướng dẫn tôi cách làm bài tập">
+                            <i class="bi bi-question-circle"></i> Hướng dẫn bài tập
+                        </button>
+                        <button class="btn btn-sm btn-outline-warning text-start quick-question" 
+                                data-question="Tóm tắt kiến thức quan trọng">
+                            <i class="bi bi-star"></i> Tóm tắt kiến thức
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="mb-3">
+                    <div class="d-grid gap-2">
+                        <a asp-action="ExportHistory" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-download"></i> Tải lịch sử
+                        </a>
+                        <form asp-action="ClearHistory" method="post" 
+                              onsubmit="return confirm('Bạn có chắc muốn xóa lịch sử?');">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-danger w-100">
+                                <i class="bi bi-trash"></i> Xóa lịch sử
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Info -->
+                <div class="alert alert-info small">
+                    <i class="bi bi-info-circle"></i>
+                    <strong>Lưu ý:</strong>
+                    <ul class="mb-0 mt-2 small">
+                        <li>AI sẽ hướng dẫn cách làm, không cho đáp án trực tiếp</li>
+                        <li>Hãy đặt câu hỏi cụ thể để được trả lời tốt nhất</li>
+                        <li>Lịch sử chat được lưu để cải thiện trải nghiệm</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Area -->
+        <div class="col-md-9 d-flex flex-column h-100 p-0">
+            <!-- Chat Header -->
+            <div class="bg-primary text-white p-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-chat-dots"></i> Trò Chuyện Với AI
+                    <span class="badge bg-success ms-2">Online</span>
+                </h5>
+                <small>Đặt câu hỏi và nhận câu trả lời chi tiết từ AI</small>
+            </div>
+
+            <!-- Messages Area -->
+            <div id="chatMessages" class="flex-grow-1 overflow-auto p-4 bg-light">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show">
+                        <i class="bi bi-check-circle"></i> @TempData["Success"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                <!-- Welcome Message -->
+                @if (!Model.Any())
+                {
+                    <div class="text-center my-5">
+                        <i class="bi bi-robot" style="font-size: 4rem; color: #6c757d;"></i>
+                        <h4 class="mt-3 text-muted">Xin chào! Tôi là trợ lý học tập AI 👋</h4>
+                        <p class="text-muted">Hãy đặt câu hỏi và tôi sẽ giúp bạn giải đáp!</p>
+                    </div>
+                }
+
+                <!-- Chat History -->
+                @foreach (var chat in Model)
+                {
+                    if (chat.Role == "User")
+                    {
+                        <div class="d-flex justify-content-end mb-3">
+                            <div class="message-user">
+                                <div class="message-content">
+                                    @chat.Message
+                                </div>
+                                <small class="text-muted">@chat.CreatedAt.ToString("HH:mm")</small>
+                            </div>
+                            <div class="avatar-user ms-2">
+                                <i class="bi bi-person-circle"></i>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-flex mb-3">
+                            <div class="avatar-ai me-2">
+                                <i class="bi bi-robot"></i>
+                            </div>
+                            <div class="message-ai">
+                                <div class="message-content">
+                                    @Html.Raw(chat.Message.Replace("\n", "<br/>"))
+                                </div>
+                                <small class="text-muted">@chat.CreatedAt.ToString("HH:mm")</small>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+
+            <!-- Input Area -->
+            <div class="border-top p-3 bg-white">
+                <form id="chatForm">
+                    <div class="input-group">
+                        <input type="text" id="messageInput" class="form-control" 
+                               placeholder="Nhập câu hỏi của bạn..." 
+                               autocomplete="off" required />
+                        <button type="submit" class="btn btn-primary" id="sendBtn">
+                            <i class="bi bi-send"></i> Gửi
+                        </button>
+                    </div>
+                    <small class="text-muted">
+                        <i class="bi bi-lightbulb"></i> 
+                        Tip: Hỏi câu hỏi càng cụ thể, câu trả lời càng chính xác
+                    </small>
+                </form>
+
+                <!-- Typing Indicator -->
+                <div id="typingIndicator" class="mt-2 d-none">
+                    <div class="d-flex align-items-center">
+                        <div class="avatar-ai me-2">
+                            <i class="bi bi-robot"></i>
+                        </div>
+                        <div class="typing-dots">
+                            <span></span><span></span><span></span>
+                        </div>
+                        <small class="text-muted ms-2">AI đang trả lời...</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            let selectedSubjectId = $('#subjectFilter').val();
+
+            // Subject filter change
+            $('#subjectFilter').change(function() {
+                selectedSubjectId = $(this).val();
+                const url = selectedSubjectId ? 
+                    '@Url.Action("Index", "Chatbot")?subjectId=' + selectedSubjectId : 
+                    '@Url.Action("Index", "Chatbot")';
+                window.location.href = url;
+            });
+
+            // Quick question click
+            $('.quick-question').click(function() {
+                const question = $(this).data('question');
+                $('#messageInput').val(question).focus();
+            });
+
+            // Send message
+            $('#chatForm').submit(function(e) {
+                e.preventDefault();
+                sendMessage();
+            });
+
+            function sendMessage() {
+                const message = $('#messageInput').val().trim();
+                if (!message) return;
+
+                // Disable input
+                $('#messageInput').prop('disabled', true);
+                $('#sendBtn').prop('disabled', true);
+
+                // Add user message to chat
+                appendMessage('User', message);
+                $('#messageInput').val('');
+
+                // Show typing indicator
+                $('#typingIndicator').removeClass('d-none');
+                scrollToBottom();
+
+                // Send to server
+                $.post('@Url.Action("SendMessage", "Chatbot")', {
+                    message: message,
+                    subjectId: selectedSubjectId
+                }, function(response) {
+                    $('#typingIndicator').addClass('d-none');
+                    $('#messageInput').prop('disabled', false);
+                    $('#sendBtn').prop('disabled', false);
+                    $('#messageInput').focus();
+
+                    if (response.success) {
+                        // Add AI response
+                        appendMessage('Assistant', response.response.answer, response.response);
+                        scrollToBottom();
+                    } else {
+                        alert('Lỗi: ' + response.message);
+                    }
+                }).fail(function() {
+                    $('#typingIndicator').addClass('d-none');
+                    $('#messageInput').prop('disabled', false);
+                    $('#sendBtn').prop('disabled', false);
+                    alert('Lỗi kết nối! Vui lòng thử lại.');
+                });
+            }
+
+            function appendMessage(role, content, extraData = null) {
+                const now = new Date();
+                const time = now.getHours().toString().padStart(2, '0') + ':' + 
+                           now.getMinutes().toString().padStart(2, '0');
+
+                let html = '';
+                
+                if (role === 'User') {
+                    html = `
+                        <div class="d-flex justify-content-end mb-3">
+                            <div class="message-user">
+                                <div class="message-content">${content}</div>
+                                <small class="text-muted">${time}</small>
+                            </div>
+                            <div class="avatar-user ms-2">
+                                <i class="bi bi-person-circle"></i>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    let additionalContent = '';
+                    
+                    if (extraData) {
+                        // Related topics
+                        if (extraData.relatedTopics && extraData.relatedTopics.length > 0) {
+                            additionalContent += '<div class="mt-2"><small class="text-muted">📚 Chủ đề liên quan:</small><br/>';
+                            extraData.relatedTopics.forEach(topic => {
+                                additionalContent += `<span class="badge bg-secondary me-1">${topic}</span>`;
+                            });
+                            additionalContent += '</div>';
+                        }
+
+                        // Suggested questions
+                        if (extraData.suggestedQuestions && extraData.suggestedQuestions.length > 0) {
+                            additionalContent += '<div class="mt-2"><small class="text-muted">💡 Câu hỏi gợi ý:</small>';
+                            extraData.suggestedQuestions.forEach(q => {
+                                additionalContent += `<div><a href="#" class="suggested-question text-decoration-none"><i class="bi bi-arrow-right-circle"></i> ${q}</a></div>`;
+                            });
+                            additionalContent += '</div>';
+                        }
+                    }
+
+                    html = `
+                        <div class="d-flex mb-3">
+                            <div class="avatar-ai me-2">
+                                <i class="bi bi-robot"></i>
+                            </div>
+                            <div class="message-ai">
+                                <div class="message-content">
+                                    ${content.replace(/\n/g, '<br/>')}
+                                    ${additionalContent}
+                                </div>
+                                <small class="text-muted">${time}</small>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                $('#chatMessages').append(html);
+
+                // Bind suggested question click
+                $('.suggested-question').off('click').on('click', function(e) {
+                    e.preventDefault();
+                    $('#messageInput').val($(this).text().replace('➤ ', '')).focus();
+                });
+            }
+
+            function scrollToBottom() {
+                const chatMessages = $('#chatMessages');
+                chatMessages.scrollTop(chatMessages[0].scrollHeight);
+            }
+
+            // Auto scroll on load
+            scrollToBottom();
+
+            // Enter to send (Shift+Enter for new line)
+            $('#messageInput').keydown(function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    $('#chatForm').submit();
+                }
+            });
+        });
+    </script>
+}
+
+<style>
+    .avatar-ai, .avatar-user {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        flex-shrink: 0;
+    }
+
+    .avatar-ai {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .avatar-user {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        color: white;
+    }
+
+    .message-ai, .message-user {
+        max-width: 70%;
+    }
+
+    .message-content {
+        padding: 12px 16px;
+        border-radius: 18px;
+        margin-bottom: 4px;
+    }
+
+    .message-ai .message-content {
+        background: white;
+        border: 1px solid #dee2e6;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .message-user .message-content {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .typing-dots {
+        display: inline-flex;
+        gap: 4px;
+    }
+
+    .typing-dots span {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #667eea;
+        animation: typing 1.4s infinite;
+    }
+
+    .typing-dots span:nth-child(2) {
+        animation-delay: 0.2s;
+    }
+
+    .typing-dots span:nth-child(3) {
+        animation-delay: 0.4s;
+    }
+
+    @@keyframes typing {
+        0%, 60%, 100% {
+            transform: translateY(0);
+            opacity: 0.7;
+        }
+        30% {
+            transform: translateY(-10px);
+            opacity: 1;
+        }
+    }
+
+    #chatMessages {
+        max-height: calc(100vh - 280px);
+    }
+
+    .suggested-question:hover {
+        color: #667eea !important;
+    }
+</style>

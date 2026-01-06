@@ -1,0 +1,119 @@
+﻿@model ClassStudyManagement.Models.LearningMaterial
+@{
+    ViewData["Title"] = "Upload tài liệu";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-cloud-upload"></i> Upload tài liệu học tập
+                    </h4>
+                </div>
+                <div class="card-body">
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show">
+                            <i class="bi bi-exclamation-triangle"></i> @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Lưu ý:</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Kích thước file tối đa: <strong>50MB</strong></li>
+                            <li>Định dạng hỗ trợ: PDF, Word, Excel, PowerPoint, ZIP, RAR, hình ảnh, video, văn bản</li>
+                            <li>Tài liệu sẽ được chia sẻ với tất cả học sinh trong lớp</li>
+                        </ul>
+                    </div>
+
+                    <form asp-action="Upload" method="post" enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="ClassID" class="form-label">
+                                Lớp học <span class="text-danger">*</span>
+                            </label>
+                            <select asp-for="ClassID" class="form-select" asp-items="ViewBag.Classes">
+                                <option value="">-- Chọn lớp học --</option>
+                            </select>
+                            <span asp-validation-for="ClassID" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="SubjectID" class="form-label">
+                                Môn học <span class="text-danger">*</span>
+                            </label>
+                            <select asp-for="SubjectID" class="form-select" asp-items="ViewBag.Subjects">
+                                <option value="">-- Chọn môn học --</option>
+                            </select>
+                            <span asp-validation-for="SubjectID" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Title" class="form-label">
+                                Tiêu đề <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="Title" class="form-control" placeholder="VD: Bài giảng Chương 1 - Giới thiệu" />
+                            <span asp-validation-for="Title" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label">
+                                Mô tả
+                            </label>
+                            <textarea asp-for="Description" class="form-control" rows="4" 
+                                      placeholder="Mô tả ngắn gọn về nội dung tài liệu..."></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">
+                                Chọn file <span class="text-danger">*</span>
+                            </label>
+                            <input type="file" name="file" class="form-control" required 
+                                   accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.jpg,.jpeg,.png,.mp4,.txt" />
+                            <small class="text-muted">
+                                Chọn file tài liệu cần upload (tối đa 50MB)
+                            </small>
+                        </div>
+
+                        <div class="d-flex gap-2 justify-content-end">
+                            <a asp-action="Index" class="btn btn-secondary">
+                                <i class="bi bi-x-circle"></i> Hủy
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-cloud-upload"></i> Upload tài liệu
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    
+    <script>
+        // Preview file info
+        document.querySelector('input[type="file"]').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const fileSize = (file.size / 1024 / 1024).toFixed(2); // MB
+                if (fileSize > 50) {
+                    alert('File quá lớn! Kích thước tối đa là 50MB.');
+                    this.value = '';
+                } else {
+                    console.log(`File: ${file.name}, Size: ${fileSize}MB`);
+                }
+            }
+        });
+    </script>
+}

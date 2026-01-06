@@ -65,10 +65,16 @@
     }
 
     <div class="card shadow">
-        <div class="card-header">
+        <div class="card-header d-flex justify-content-between align-items-center">
             <h5 class="mb-0">
                 <i class="bi bi-list-ul"></i> Danh sách bài nộp
             </h5>
+            <div>
+                <a asp-action="BulkCheckPlagiarism" asp-route-id="@Model.AssignmentID" 
+                   class="btn btn-warning">
+                    <i class="bi bi-shield-check"></i> Kiểm tra đạo văn hàng loạt
+                </a>
+            </div>
         </div>
         <div class="card-body p-0">
             @if (Model.Submissions != null && Model.Submissions.Any())
@@ -116,34 +122,24 @@
                                             <span class="text-muted">Chưa chấm</span>
                                         }
                                     </td>
-                                    <td>
+                                    <td class="text-center">
                                         <div class="btn-group" role="group">
-                                            <a asp-controller="Submission" asp-action="Details" asp-route-id="@submission.SubmissionID" 
-                                               class="btn btn-sm btn-outline-primary">
-                                                <i class="bi bi-eye"></i> Xem
-                                            </a>
                                             @if (!submission.Score.HasValue)
                                             {
-                                                <a asp-action="Grade" asp-route-submissionId="@submission.SubmissionID" 
-                                                   class="btn btn-sm btn-success">
-                                                    <i class="bi bi-star"></i> Chấm điểm
+                                                <a asp-action="AIGrade" asp-route-submissionId="@submission.SubmissionID" 
+                                                   class="btn btn-sm btn-primary" title="AI Chấm bài">
+                                                    <i class="bi bi-robot"></i>
                                                 </a>
                                             }
-                                            else
-                                            {
-                                                <a asp-action="Grade" asp-route-submissionId="@submission.SubmissionID" 
-                                                   class="btn btn-sm btn-warning">
-                                                    <i class="bi bi-pencil"></i> Sửa điểm
-                                                </a>
-                                                <form asp-action="RemoveGrade" asp-route-submissionId="@submission.SubmissionID" 
-                                                      method="post" class="d-inline"
-                                                      onsubmit="return confirm('Bạn có chắc chắn muốn xóa điểm này?');">
-                                                    @Html.AntiForgeryToken()
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger">
-                                                        <i class="bi bi-x-circle"></i> Xóa điểm
-                                                    </button>
-                                                </form>
-                                            }
+                                            <a asp-action="CheckPlagiarism" asp-route-submissionId="@submission.SubmissionID" 
+                                               class="btn btn-sm btn-warning" title="Kiểm tra đạo văn">
+                                                <i class="bi bi-shield-check"></i>
+                                            </a>
+                                            <a asp-action="Grade" asp-route-submissionId="@submission.SubmissionID" 
+                                               class="btn btn-sm btn-@(submission.Score.HasValue ? "secondary" : "success")" 
+                                               title="@(submission.Score.HasValue ? "Sửa điểm" : "Chấm điểm")">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </a>
                                         </div>
                                     </td>
                                 </tr>

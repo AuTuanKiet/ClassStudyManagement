@@ -259,6 +259,26 @@
                         <i class="bi bi-star"></i> Đã chấm điểm
                     </a>
                 }
+
+                <!-- Thông báo -->
+                <li class="nav-item">
+                    <a class="nav-link" asp-area="" asp-controller="Notification" asp-action="Index">
+                        <i class="bi bi-megaphone"></i> Thông báo
+                        @* Có thể thêm badge số thông báo mới *@
+                    </a>
+                </li>
+
+                <!-- Thêm vào menu navigation -->
+                <li class="nav-item">
+                    <a class="nav-link" asp-area="" asp-controller="LearningMaterial" asp-action="Index">
+                        <i class="bi bi-folder"></i> Tài liệu
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" asp-area="" asp-controller="Chatbot" asp-action="Index">
+                        <i class="bi bi-robot"></i> AI Trợ Lý
+                    </a>
+                </li>
             </nav>
         </div>
 

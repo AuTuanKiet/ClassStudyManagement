@@ -1,0 +1,310 @@
+﻿@model ClassStudyManagement.Models.Submission
+
+@{
+    ViewData["Title"] = "Kiểm tra đạo văn";
+    var otherSubmissionsCount = Model.Assignment.Submissions.Count(s => s.SubmissionID != Model.SubmissionID);
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-11">
+            <!-- Header -->
+            <div class="card shadow mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0">
+                        <i class="bi bi-shield-check"></i> AI Kiểm Tra Đạo Văn
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Hướng dẫn sử dụng:</strong>
+                        <ol class="mb-0 mt-2">
+                            <li>AI sẽ so sánh bài làm này với <strong>@otherSubmissionsCount bài khác</strong> trong cùng bài tập</li>
+                            <li>Phân tích mức độ tương đồng về từ ngữ, cấu trúc, ý tưởng</li>
+                            <li>Đưa ra đánh giá và khuyến nghị xử lý</li>
+                        </ol>
+                        <small class="text-muted">💡 Lưu ý: Kết quả AI chỉ mang tính tham khảo. Giáo viên cần xem xét kỹ trước khi đưa ra quyết định.</small>
+                    </div>
+
+                    @if (otherSubmissionsCount == 0)
+                    {
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            <strong>Không thể kiểm tra!</strong> Chỉ có 1 bài nộp duy nhất. Cần ít nhất 2 bài để so sánh.
+                        </div>
+                    }
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Bài tập:</strong> @Model.Assignment.Title</p>
+                            <p class="mb-1"><strong>Môn học:</strong> @Model.Assignment.Subject?.SubjectName</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Học sinh:</strong> @Model.Student.FullName</p>
+                            <p class="mb-1"><strong>Thời gian nộp:</strong> @Model.SubmittedAt.ToString("dd/MM/yyyy HH:mm")</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <!-- Bài làm cần kiểm tra -->
+                <div class="col-lg-6">
+                    <div class="card shadow">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">
+                                <i class="bi bi-file-text"></i> Bài Làm Cần Kiểm Tra
+                            </h5>
+                        </div>
+                        <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                            <div class="border rounded p-3 bg-light">
+                                <pre style="white-space: pre-wrap; word-wrap: break-word; font-family: inherit;">@Model.Content</pre>
+                            </div>
+                            @if (!string.IsNullOrEmpty(Model.FilePath))
+                            {
+                                <div class="mt-3">
+                                    <a href="@Model.FilePath" target="_blank" class="btn btn-sm btn-primary">
+                                        <i class="bi bi-download"></i> Tải file đính kèm
+                                    </a>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kết quả kiểm tra -->
+                <div class="col-lg-6">
+                    <div class="card shadow">
+                        <div class="card-header bg-danger text-white">
+                            <h5 class="mb-0">
+                                <i class="bi bi-shield-exclamation"></i> Kết Quả Kiểm Tra
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            @if (otherSubmissionsCount > 0)
+                            {
+                                <!-- Button Check -->
+                                <div class="text-center mb-4" id="checkButtonArea">
+                                    <button type="button" class="btn btn-danger btn-lg" id="checkPlagiarismBtn">
+                                        <i class="bi bi-shield-check"></i> Kiểm Tra Đạo Văn
+                                    </button>
+                                    <p class="text-muted mt-2 mb-0">
+                                        <small>Click để AI phân tích và so sánh với @otherSubmissionsCount bài khác</small>
+                                    </p>
+                                </div>
+
+                                <!-- Loading -->
+                                <div class="text-center py-5 d-none" id="loadingArea">
+                                    <div class="spinner-border text-danger" role="status" style="width: 3rem; height: 3rem;">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                    <p class="mt-3 text-muted">
+                                        <i class="bi bi-shield-check"></i> AI đang phân tích và so sánh...
+                                    </p>
+                                </div>
+
+                                <!-- Kết quả -->
+                                <div id="resultArea" class="d-none">
+                                    <!-- Mức độ tương đồng -->
+                                    <div class="alert mb-4" id="similarityAlert">
+                                        <div class="d-flex justify-content-between align-items-center mb-3">
+                                            <h4 class="mb-0">
+                                                <i class="bi bi-percent"></i> Mức Độ Tương Đồng
+                                            </h4>
+                                            <span class="badge fs-3" id="riskBadge"></span>
+                                        </div>
+                                        <div class="progress" style="height: 30px;">
+                                            <div class="progress-bar" id="similarityBar" role="progressbar"></div>
+                                        </div>
+                                        <div class="text-center mt-2">
+                                            <span class="fs-2 fw-bold" id="similarityPercentage"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Phân tích -->
+                                    <div class="mb-4">
+                                        <h5><i class="bi bi-clipboard-data"></i> Phân Tích Chi Tiết</h5>
+                                        <div class="p-3 bg-light rounded" id="analysisText"></div>
+                                    </div>
+
+                                    <!-- Bài giống nhau -->
+                                    <div class="mb-4" id="matchesArea">
+                                        <h5><i class="bi bi-files"></i> Bài Tương Đồng</h5>
+                                        <div id="matchesList"></div>
+                                    </div>
+
+                                    <!-- Đoạn nghi ngờ -->
+                                    <div class="mb-4" id="suspiciousArea">
+                                        <h5><i class="bi bi-exclamation-triangle text-warning"></i> Đoạn Nghi Ngờ</h5>
+                                        <div id="suspiciousList"></div>
+                                    </div>
+
+                                    <!-- Khuyến nghị -->
+                                    <div class="alert alert-warning">
+                                        <h5 class="alert-heading">
+                                            <i class="bi bi-lightbulb"></i> Khuyến Nghị
+                                        </h5>
+                                        <p id="recommendationText" class="mb-0"></p>
+                                    </div>
+
+                                    <!-- Buttons -->
+                                    <div class="d-flex gap-2 justify-content-end">
+                                        <a asp-action="Submissions" asp-route-id="@Model.AssignmentID" 
+                                           class="btn btn-secondary">
+                                            <i class="bi bi-arrow-left"></i> Quay lại
+                                        </a>
+                                        <button type="button" class="btn btn-warning" id="reCheckBtn">
+                                            <i class="bi bi-arrow-clockwise"></i> Kiểm Tra Lại
+                                        </button>
+                                        <a asp-action="Grade" asp-route-submissionId="@Model.SubmissionID" 
+                                           class="btn btn-primary">
+                                            <i class="bi bi-pencil-square"></i> Chấm Điểm
+                                        </a>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-center py-5">
+                                    <i class="bi bi-exclamation-circle text-warning" style="font-size: 4rem;"></i>
+                                    <p class="mt-3 text-muted">Không có bài nào để so sánh</p>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            let plagiarismResult = null;
+
+            // Check Button
+            $('#checkPlagiarismBtn, #reCheckBtn').click(function() {
+                checkPlagiarism();
+            });
+
+            function checkPlagiarism() {
+                $('#checkButtonArea').addClass('d-none');
+                $('#resultArea').addClass('d-none');
+                $('#loadingArea').removeClass('d-none');
+
+                $.post('@Url.Action("GetPlagiarismCheck", "Assignment")', {
+                    submissionId: @Model.SubmissionID
+                }, function(response) {
+                    $('#loadingArea').addClass('d-none');
+
+                    if (response.success) {
+                        plagiarismResult = response.result;
+                        displayResult(plagiarismResult);
+                        $('#resultArea').removeClass('d-none');
+                    } else {
+                        alert('Lỗi: ' + response.message);
+                        $('#checkButtonArea').removeClass('d-none');
+                    }
+                }).fail(function() {
+                    $('#loadingArea').addClass('d-none');
+                    alert('Lỗi khi kết nối với AI!');
+                    $('#checkButtonArea').removeClass('d-none');
+                });
+            }
+
+            function displayResult(result) {
+                // Similarity percentage và risk level
+                const percentage = result.similarityPercentage.toFixed(1);
+                const riskLevel = result.riskLevel;
+
+                $('#similarityPercentage').text(percentage + '%');
+                
+                // Màu sắc theo mức độ
+                let alertClass = 'alert-success';
+                let badgeClass = 'bg-success';
+                let progressClass = 'bg-success';
+                
+                if (riskLevel === 'Very High') {
+                    alertClass = 'alert-danger';
+                    badgeClass = 'bg-danger';
+                    progressClass = 'bg-danger';
+                } else if (riskLevel === 'High') {
+                    alertClass = 'alert-warning';
+                    badgeClass = 'bg-warning';
+                    progressClass = 'bg-warning';
+                } else if (riskLevel === 'Medium') {
+                    alertClass = 'alert-info';
+                    badgeClass = 'bg-info';
+                    progressClass = 'bg-info';
+                }
+
+                $('#similarityAlert').removeClass().addClass('alert ' + alertClass);
+                $('#riskBadge').removeClass().addClass('badge fs-3 ' + badgeClass).text(riskLevel);
+                $('#similarityBar').removeClass().addClass('progress-bar ' + progressClass)
+                    .css('width', percentage + '%')
+                    .text(percentage + '%');
+
+                // Analysis
+                $('#analysisText').text(result.analysis);
+
+                // Matches
+                if (result.matches && result.matches.length > 0) {
+                    let matchesHtml = '';
+                    result.matches.forEach(function(match) {
+                        matchesHtml += `
+                            <div class="card mb-2">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <strong>Bài ${match.submissionIndex + 1}</strong>
+                                        <span class="badge bg-danger">${match.similarityScore.toFixed(1)}% giống nhau</span>
+                                    </div>
+                                    <p class="mb-2"><small>${match.description}</small></p>
+                                    ${match.commonPhrases && match.commonPhrases.length > 0 ? `
+                                        <div>
+                                            <small class="text-muted">Cụm từ giống nhau:</small>
+                                            ${match.commonPhrases.map(p => `<span class="badge bg-secondary me-1">${p}</span>`).join('')}
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        `;
+                    });
+                    $('#matchesList').html(matchesHtml);
+                    $('#matchesArea').show();
+                } else {
+                    $('#matchesArea').hide();
+                }
+
+                // Suspicious sections
+                if (result.suspiciousSections && result.suspiciousSections.length > 0) {
+                    let suspiciousHtml = '<ul class="list-group">';
+                    result.suspiciousSections.forEach(function(section) {
+                        suspiciousHtml += `
+                            <li class="list-group-item">
+                                <i class="bi bi-exclamation-triangle text-warning"></i>
+                                ${section}
+                            </li>
+                        `;
+                    });
+                    suspiciousHtml += '</ul>';
+                    $('#suspiciousList').html(suspiciousHtml);
+                    $('#suspiciousArea').show();
+                } else {
+                    $('#suspiciousArea').hide();
+                }
+
+                // Recommendation
+                $('#recommendationText').text(result.recommendation);
+
+                // Thêm icon dựa trên isSuspicious
+                if (result.isSuspicious) {
+                    $('#recommendationText').prepend('<i class="bi bi-shield-x text-danger me-2"></i>');
+                } else {
+                    $('#recommendationText').prepend('<i class="bi bi-shield-check text-success me-2"></i>');
+                }
+            }
+        });
+    </script>
+}

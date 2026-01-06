@@ -1,0 +1,145 @@
+﻿@model IEnumerable<ClassStudyManagement.Models.Notification>
+@{
+    ViewData["Title"] = "Thông báo";
+    var role = Context.Session.GetString("Role");
+    var userId = Context.Session.GetInt32("UserID");
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="bi bi-megaphone text-primary"></i> Thông báo lớp học
+        </h2>
+        @if (role == "Teacher")
+        {
+            <a asp-action="Create" class="btn btn-success">
+                <i class="bi bi-plus-circle"></i> Tạo thông báo mới
+            </a>
+        }
+    </div>
+
+    <!-- Form lọc -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="get" asp-action="Index" class="row g-3">
+                <div class="col-md-8">
+                    <label class="form-label">Lọc theo lớp</label>
+                    <select name="classId" class="form-select">
+                        <option value="">-- Tất cả lớp --</option>
+                        @if (ViewBag.Classes != null)
+                        {
+                            @foreach (var cls in ViewBag.Classes as List<ClassStudyManagement.Models.Classroom>)
+                            {
+                                <option value="@cls.ID" selected="@(ViewBag.FilteredClass?.ID == cls.ID)">@cls.ClassName</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">&nbsp;</label>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search"></i> Tìm kiếm
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-clockwise"></i>
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Danh sách thông báo -->
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info text-center">
+            <i class="bi bi-info-circle"></i>
+            <strong>Chưa có thông báo nào!</strong>
+            @if (role == "Teacher")
+            {
+                <p class="mb-0">Hãy tạo thông báo đầu tiên cho lớp học của bạn.</p>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var notification in Model)
+            {
+                var timeAgo = DateTime.Now - notification.CreatedAt;
+                var timeString = timeAgo.TotalMinutes < 60 
+                    ? $"{(int)timeAgo.TotalMinutes} phút trước"
+                    : timeAgo.TotalHours < 24 
+                        ? $"{(int)timeAgo.TotalHours} giờ trước"
+                        : $"{(int)timeAgo.TotalDays} ngày trước";
+
+                <div class="col-12 mb-3">
+                    <div class="card shadow-sm @(notification.IsImportant ? "border-danger" : "")">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div class="flex-grow-1">
+                                    <h5 class="card-title mb-1">
+                                        @if (notification.IsImportant)
+                                        {
+                                            <span class="badge bg-danger me-2">
+                                                <i class="bi bi-exclamation-triangle"></i> Quan trọng
+                                            </span>
+                                        }
+                                        @notification.Title
+                                    </h5>
+                                    <small class="text-muted">
+                                        <i class="bi bi-person-circle"></i> @notification.Teacher?.FullName
+                                        <i class="bi bi-dot"></i>
+                                        <i class="bi bi-mortarboard"></i> @notification.Class?.ClassName
+                                        <i class="bi bi-dot"></i>
+                                        <i class="bi bi-clock"></i> @timeString
+                                    </small>
+                                </div>
+                                @if (role == "Teacher" && notification.TeacherID == userId)
+                                {
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-light" type="button" data-bs-toggle="dropdown">
+                                            <i class="bi bi-three-dots-vertical"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li>
+                                                <a asp-action="Edit" asp-route-id="@notification.NotificationID" class="dropdown-item">
+                                                    <i class="bi bi-pencil"></i> Chỉnh sửa
+                                                </a>
+                                            </li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li>
+                                                <form asp-action="Delete" asp-route-id="@notification.NotificationID" method="post" 
+                                                      onsubmit="return confirm('Bạn có chắc muốn xóa thông báo này?');">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="dropdown-item text-danger">
+                                                        <i class="bi bi-trash"></i> Xóa
+                                                    </button>
+                                                </form>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                }
+                            </div>
+                            <p class="card-text">@(notification.Content.Length > 200 ? notification.Content.Substring(0, 200) + "..." : notification.Content)</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <a asp-action="Details" asp-route-id="@notification.NotificationID" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i> Xem chi tiết
+                                </a>
+                                <small class="text-muted">
+                                    <i class="bi bi-chat-dots"></i> @notification.Comments.Count bình luận
+                                </small>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-light">
+                            <small class="text-muted">
+                                <i class="bi bi-calendar3"></i> Đăng lúc: @notification.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

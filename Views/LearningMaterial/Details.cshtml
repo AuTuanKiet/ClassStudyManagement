@@ -1,0 +1,120 @@
+﻿@model ClassStudyManagement.Models.LearningMaterial
+@{
+    ViewData["Title"] = "Chi tiết tài liệu";
+    var role = Context.Session.GetString("Role");
+    var userId = Context.Session.GetInt32("UserID");
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-file-earmark-text"></i> Chi tiết tài liệu
+                    </h4>
+                </div>
+                <div class="card-body">
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show">
+                            <i class="bi bi-exclamation-triangle"></i> @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <!-- File Icon & Title -->
+                    <div class="text-center mb-4 p-4 bg-light rounded">
+                        <div style="font-size: 5rem;">
+                            <i class="@Model.FileIcon"></i>
+                        </div>
+                        <h3 class="mt-3">@Model.Title</h3>
+                        <p class="text-muted mb-0">
+                            <i class="bi bi-file-earmark"></i> @Model.FileName
+                        </p>
+                    </div>
+
+                    <!-- Thông tin chi tiết -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <p class="mb-2">
+                                <strong><i class="bi bi-mortarboard text-primary"></i> Lớp học:</strong>
+                                <br/>@Model.Class?.ClassName
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-2">
+                                <strong><i class="bi bi-book text-success"></i> Môn học:</strong>
+                                <br/>@Model.Subject?.SubjectName
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-2">
+                                <strong><i class="bi bi-person-circle text-info"></i> Người upload:</strong>
+                                <br/>@Model.Uploader?.FullName
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-2">
+                                <strong><i class="bi bi-calendar3 text-warning"></i> Ngày upload:</strong>
+                                <br/>@Model.UploadedAt.ToString("dd/MM/yyyy HH:mm")
+                            </p>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(Model.Description))
+                    {
+                        <div class="mb-3">
+                            <h5><i class="bi bi-file-text"></i> Mô tả</h5>
+                            <div class="p-3 bg-light rounded">
+                                @Html.Raw(Model.Description.Replace("\n", "<br/>"))
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Preview cho PDF (nếu là PDF) -->
+                    @if (Model.FileExtension.ToLower() == ".pdf")
+                    {
+                        <div class="mb-3">
+                            <h5><i class="bi bi-eye"></i> Xem trước</h5>
+                            <div class="ratio ratio-16x9">
+                                <iframe src="@Model.FilePath" type="application/pdf"></iframe>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Preview cho hình ảnh -->
+                    @if (new[] { ".jpg", ".jpeg", ".png", ".gif" }.Contains(Model.FileExtension.ToLower()))
+                    {
+                        <div class="mb-3">
+                            <h5><i class="bi bi-eye"></i> Xem trước</h5>
+                            <img src="@Model.FilePath" class="img-fluid rounded" alt="@Model.Title" />
+                        </div>
+                    }
+                </div>
+                <div class="card-footer">
+                    <div class="d-flex gap-2 justify-content-between">
+                        <a asp-action="Index" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Quay lại
+                        </a>
+                        <div class="d-flex gap-2">
+                            <a asp-action="Download" asp-route-id="@Model.MaterialID" class="btn btn-success">
+                                <i class="bi bi-download"></i> Tải xuống
+                            </a>
+                            @if (role == "Teacher" && Model.UploadedBy == userId)
+                            {
+                                <form asp-action="Delete" asp-route-id="@Model.MaterialID" method="post" class="d-inline"
+                                      onsubmit="return confirm('Bạn có chắc muốn xóa tài liệu này?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-danger">
+                                        <i class="bi bi-trash"></i> Xóa
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

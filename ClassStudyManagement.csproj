@@ -17,4 +17,8 @@
     <PackageReference Include="Polly" Version="8.6.5" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="wwwroot\uploads\materials\" />
+  </ItemGroup>
+
 </Project>

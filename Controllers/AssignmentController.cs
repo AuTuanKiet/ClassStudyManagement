@@ -780,5 +780,279 @@ namespace ClassStudyManagement.Controllers
                 return Json(new { success = false, message = "Lỗi khi tạo câu hỏi: " + ex.Message });
             }
         }
+
+        // GET: AI Grade - Giao diện AI chấm bài
+        [HttpGet]
+        public IActionResult AIGrade(int? submissionId)
+        {
+            int? userId = HttpContext.Session.GetInt32("UserID");
+            string? role = HttpContext.Session.GetString("Role");
+
+            if (userId == null)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            if (role != "Teacher")
+            {
+                TempData["Error"] = "Chỉ giáo viên mới có thể sử dụng tính năng AI chấm bài!";
+                return RedirectToAction("Index");
+            }
+
+            if (submissionId == null || submissionId == 0)
+            {
+                return NotFound();
+            }
+
+            var submission = _db.Submissions
+                .Include(s => s.Assignment)
+                    .ThenInclude(a => a.Subject)
+                .Include(s => s.Assignment)
+                    .ThenInclude(a => a.Class)
+                .Include(s => s.Student)
+                .FirstOrDefault(s => s.SubmissionID == submissionId);
+
+            if (submission == null)
+            {
+                return NotFound();
+            }
+
+            if (submission.Assignment.TeacherID != userId.Value)
+            {
+                TempData["Error"] = "Bạn không có quyền AI chấm bài nộp này!";
+                return RedirectToAction("Index");
+            }
+
+            return View(submission);
+        }
+
+        // POST: AI Grade - Gọi API AI để chấm bài
+        [HttpPost]
+        public async Task<IActionResult> GetAIGrading(int submissionId)
+        {
+            int? userId = HttpContext.Session.GetInt32("UserID");
+            string? role = HttpContext.Session.GetString("Role");
+
+            if (userId == null)
+            {
+                return Json(new { success = false, message = "Vui lòng đăng nhập!" });
+            }
+
+            if (role != "Teacher")
+            {
+                return Json(new { success = false, message = "Chỉ giáo viên mới có thể sử dụng tính năng này!" });
+            }
+
+            var submission = _db.Submissions
+                .Include(s => s.Assignment)
+                .FirstOrDefault(s => s.SubmissionID == submissionId);
+
+            if (submission == null)
+            {
+                return Json(new { success = false, message = "Không tìm thấy bài nộp!" });
+            }
+
+            if (submission.Assignment.TeacherID != userId.Value)
+            {
+                return Json(new { success = false, message = "Bạn không có quyền AI chấm bài này!" });
+            }
+
+            try
+            {
+                var gradingResult = await _aiService.GradeSubmissionAsync(
+                    submission.Assignment.Title,
+                    submission.Assignment.Description,
+                    submission.Content,
+                    submission.Assignment.MaxScore
+                );
+
+                return Json(new
+                {
+                    success = true,
+                    result = gradingResult
+                });
+            }
+            catch (Exception ex)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Lỗi khi gọi AI: " + ex.Message
+                });
+            }
+        }
+
+        // POST: Apply AI Grading - Áp dụng điểm AI đề xuất
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult ApplyAIGrading(int submissionId, double score, string feedback)
+        {
+            int? userId = HttpContext.Session.GetInt32("UserID");
+            string? role = HttpContext.Session.GetString("Role");
+
+            if (userId == null)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            if (role != "Teacher")
+            {
+                TempData["Error"] = "Chỉ giáo viên mới có thể chấm điểm!";
+                return RedirectToAction("Index");
+            }
+
+            var submission = _db.Submissions
+                .Include(s => s.Assignment)
+                .FirstOrDefault(s => s.SubmissionID == submissionId);
+
+            if (submission == null)
+            {
+                TempData["Error"] = "Bài nộp không tồn tại!";
+                return RedirectToAction("Index");
+            }
+
+            if (submission.Assignment.TeacherID != userId.Value)
+            {
+                TempData["Error"] = "Bạn không có quyền chấm điểm bài nộp này!";
+                return RedirectToAction("Index");
+            }
+
+            // Validate điểm
+            if (score < 0 || score > submission.Assignment.MaxScore)
+            {
+                TempData["Error"] = $"Điểm phải nằm trong khoảng từ 0 đến {submission.Assignment.MaxScore}!";
+                return RedirectToAction("AIGrade", new { submissionId = submissionId });
+            }
+
+            // Cập nhật điểm và feedback
+            submission.Score = score;
+            submission.Feedback = feedback;
+            submission.GradedAt = DateTime.Now;
+            submission.Status = "Graded";
+
+            _db.Submissions.Update(submission);
+            _db.SaveChanges();
+
+            TempData["Success"] = "Đã áp dụng điểm AI và chấm bài thành công!";
+            return RedirectToAction("Submission", new { id = submission.AssignmentID });
+        }
+
+        // GET: Check Plagiarism - Giao diện kiểm tra đạo văn
+        [HttpGet]
+        public IActionResult CheckPlagiarism(int? submissionId)
+        {
+            int? userId = HttpContext.Session.GetInt32("UserID");
+            string? role = HttpContext.Session.GetString("Role");
+
+            if (userId == null)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            if (role != "Teacher")
+            {
+                TempData["Error"] = "Chỉ giáo viên mới có thể kiểm tra đạo văn!";
+                return RedirectToAction("Index");
+            }
+
+            if (submissionId == null || submissionId == 0)
+            {
+                return NotFound();
+            }
+
+            var submission = _db.Submissions
+                .Include(s => s.Assignment)
+                    .ThenInclude(a => a.Subject)
+                .Include(s => s.Assignment)
+                    .ThenInclude(a => a.Class)
+                .Include(s => s.Assignment)
+                    .ThenInclude(a => a.Submissions)
+                        .ThenInclude(s => s.Student)
+                .Include(s => s.Student)
+                .FirstOrDefault(s => s.SubmissionID == submissionId);
+
+            if (submission == null)
+            {
+                return NotFound();
+            }
+
+            if (submission.Assignment.TeacherID != userId.Value)
+            {
+                TempData["Error"] = "Bạn không có quyền kiểm tra đạo văn cho bài này!";
+                return RedirectToAction("Index");
+            }
+
+            return View(submission);
+        }
+
+        // POST: Get Plagiarism Check - Gọi API AI để kiểm tra
+        [HttpPost]
+        public async Task<IActionResult> GetPlagiarismCheck(int submissionId)
+        {
+            int? userId = HttpContext.Session.GetInt32("UserID");
+            string? role = HttpContext.Session.GetString("Role");
+
+            if (userId == null)
+            {
+                return Json(new { success = false, message = "Vui lòng đăng nhập!" });
+            }
+
+            if (role != "Teacher")
+            {
+                return Json(new { success = false, message = "Chỉ giáo viên mới có thể sử dụng tính năng này!" });
+            }
+
+            var submission = _db.Submissions
+                .Include(s => s.Assignment)
+                    .ThenInclude(a => a.Submissions)
+                .FirstOrDefault(s => s.SubmissionID == submissionId);
+
+            if (submission == null)
+            {
+                return Json(new { success = false, message = "Không tìm thấy bài nộp!" });
+            }
+
+            if (submission.Assignment.TeacherID != userId.Value)
+            {
+                return Json(new { success = false, message = "Bạn không có quyền kiểm tra bài này!" });
+            }
+
+            try
+            {
+                // Lấy tất cả bài nộp khác của cùng bài tập
+                var otherSubmissions = submission.Assignment.Submissions
+                    .Where(s => s.SubmissionID != submissionId)
+                    .Select(s => s.Content)
+                    .ToList();
+
+                if (!otherSubmissions.Any())
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        message = "Không có bài nộp nào khác để so sánh. Cần ít nhất 2 bài để kiểm tra đạo văn."
+                    });
+                }
+
+                var plagiarismResult = await _aiService.CheckPlagiarismAsync(
+                    submission.Content,
+                    otherSubmissions
+                );
+
+                return Json(new
+                {
+                    success = true,
+                    result = plagiarismResult
+                });
+            }
+            catch (Exception ex)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Lỗi khi kiểm tra đạo văn: " + ex.Message
+                });
+            }
+        }
     }
 }

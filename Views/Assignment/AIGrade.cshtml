@@ -1,0 +1,280 @@
+﻿@model ClassStudyManagement.Models.Submission
+
+@{
+    ViewData["Title"] = "AI Chấm Bài";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-11">
+            <!-- Header -->
+            <div class="card shadow mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-robot"></i> AI Chấm Bài & Đề Xuất Điểm
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Hướng dẫn sử dụng:</strong>
+                        <ol class="mb-0 mt-2">
+                            <li>Click nút "AI Chấm Bài" để AI phân tích và đề xuất điểm</li>
+                            <li>Xem xét kết quả AI và điều chỉnh nếu cần</li>
+                            <li>Click "Áp Dụng & Chấm Điểm" để lưu kết quả</li>
+                        </ol>
+                        <small class="text-muted">💡 Lưu ý: Kết quả AI chỉ mang tính tham khảo. Giáo viên có quyền quyết định cuối cùng.</small>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Bài tập:</strong> @Model.Assignment.Title</p>
+                            <p class="mb-1"><strong>Môn học:</strong> @Model.Assignment.Subject?.SubjectName</p>
+                            <p class="mb-0"><strong>Điểm tối đa:</strong> @Model.Assignment.MaxScore</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Học sinh:</strong> @Model.Student.FullName</p>
+                            <p class="mb-1"><strong>Thời gian nộp:</strong> @Model.SubmittedAt.ToString("dd/MM/yyyy HH:mm")</p>
+                            <p class="mb-0"><strong>Trạng thái:</strong> 
+                                <span class="badge bg-warning">Chờ chấm</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <!-- Yêu cầu bài tập & Bài làm -->
+                <div class="col-lg-6">
+                    <!-- Yêu cầu -->
+                    <div class="card shadow mb-4">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0">
+                                <i class="bi bi-file-text"></i> Yêu Cầu Bài Tập
+                            </h5>
+                        </div>
+                        <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                            <div class="border rounded p-3 bg-light">
+                                <pre style="white-space: pre-wrap; word-wrap: break-word; font-family: inherit;">@Model.Assignment.Description</pre>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bài làm -->
+                    <div class="card shadow">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0">
+                                <i class="bi bi-file-earmark-text"></i> Bài Làm Học Sinh
+                            </h5>
+                        </div>
+                        <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                            <div class="border rounded p-3 bg-light">
+                                <pre style="white-space: pre-wrap; word-wrap: break-word; font-family: inherit;">@Model.Content</pre>
+                            </div>
+                            @if (!string.IsNullOrEmpty(Model.FilePath))
+                            {
+                                <div class="mt-3">
+                                    <a href="@Model.FilePath" target="_blank" class="btn btn-sm btn-primary">
+                                        <i class="bi bi-download"></i> Tải file đính kèm
+                                    </a>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kết quả AI -->
+                <div class="col-lg-6">
+                    <div class="card shadow">
+                        <div class="card-header bg-warning text-dark">
+                            <h5 class="mb-0">
+                                <i class="bi bi-robot"></i> Kết Quả AI
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <!-- Button AI -->
+                            <div class="text-center mb-4" id="aiButtonArea">
+                                <button type="button" class="btn btn-primary btn-lg" id="aiGradeBtn">
+                                    <i class="bi bi-stars"></i> AI Chấm Bài
+                                </button>
+                                <p class="text-muted mt-2 mb-0">
+                                    <small>Click để AI phân tích và đề xuất điểm</small>
+                                </p>
+                            </div>
+
+                            <!-- Loading -->
+                            <div class="text-center py-5 d-none" id="loadingArea">
+                                <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-3 text-muted">
+                                    <i class="bi bi-robot"></i> AI đang phân tích bài làm...
+                                </p>
+                            </div>
+
+                            <!-- Kết quả -->
+                            <div id="resultArea" class="d-none">
+                                <form asp-action="ApplyAIGrading" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="submissionId" value="@Model.SubmissionID" />
+
+                                    <!-- Điểm đề xuất -->
+                                    <div class="alert alert-success mb-4">
+                                        <h4 class="alert-heading">
+                                            <i class="bi bi-award-fill"></i> Điểm Đề Xuất
+                                        </h4>
+                                        <div class="row">
+                                            <div class="col-6">
+                                                <label class="form-label">Điểm AI đề xuất:</label>
+                                                <input type="number" name="score" id="suggestedScore" 
+                                                       class="form-control form-control-lg text-center fw-bold" 
+                                                       step="0.25" min="0" max="@Model.Assignment.MaxScore" required />
+                                            </div>
+                                            <div class="col-6">
+                                                <label class="form-label">Xếp loại:</label>
+                                                <input type="text" id="grade" class="form-control form-control-lg text-center" readonly />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Tiêu chí đánh giá -->
+                                    <div class="mb-4">
+                                        <h5><i class="bi bi-list-check"></i> Tiêu Chí Đánh Giá</h5>
+                                        <div id="criteriaArea"></div>
+                                    </div>
+
+                                    <!-- Điểm mạnh -->
+                                    <div class="mb-4">
+                                        <h5><i class="bi bi-check-circle text-success"></i> Điểm Mạnh</h5>
+                                        <ul id="strengthsList" class="list-unstyled"></ul>
+                                    </div>
+
+                                    <!-- Cần cải thiện -->
+                                    <div class="mb-4">
+                                        <h5><i class="bi bi-exclamation-circle text-warning"></i> Cần Cải Thiện</h5>
+                                        <ul id="improvementsList" class="list-unstyled"></ul>
+                                    </div>
+
+                                    <!-- Nhận xét tổng quan -->
+                                    <div class="mb-4">
+                                        <h5><i class="bi bi-chat-left-text"></i> Nhận Xét Chi Tiết</h5>
+                                        <textarea name="feedback" id="feedback" class="form-control" rows="8" required></textarea>
+                                        <small class="text-muted">Bạn có thể chỉnh sửa nhận xét trước khi áp dụng</small>
+                                    </div>
+
+                                    <!-- Buttons -->
+                                    <div class="d-flex gap-2 justify-content-end">
+                                        <a asp-action="Submissions" asp-route-id="@Model.AssignmentID" 
+                                           class="btn btn-secondary">
+                                            <i class="bi bi-x-circle"></i> Hủy
+                                        </a>
+                                        <button type="button" class="btn btn-warning" id="reAnalyzeBtn">
+                                            <i class="bi bi-arrow-clockwise"></i> AI Chấm Lại
+                                        </button>
+                                        <button type="submit" class="btn btn-success">
+                                            <i class="bi bi-check-circle"></i> Áp Dụng & Chấm Điểm
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            let gradingResult = null;
+
+            // AI Grade Button
+            $('#aiGradeBtn, #reAnalyzeBtn').click(function() {
+                callAIGrading();
+            });
+
+            function callAIGrading() {
+                $('#aiButtonArea').addClass('d-none');
+                $('#resultArea').addClass('d-none');
+                $('#loadingArea').removeClass('d-none');
+
+                $.post('@Url.Action("GetAIGrading", "Assignment")', {
+                    submissionId: @Model.SubmissionID
+                }, function(response) {
+                    $('#loadingArea').addClass('d-none');
+
+                    if (response.success) {
+                        gradingResult = response.result;
+                        displayResult(gradingResult);
+                        $('#resultArea').removeClass('d-none');
+                    } else {
+                        alert('Lỗi: ' + response.message);
+                        $('#aiButtonArea').removeClass('d-none');
+                    }
+                }).fail(function() {
+                    $('#loadingArea').addClass('d-none');
+                    alert('Lỗi khi kết nối với AI!');
+                    $('#aiButtonArea').removeClass('d-none');
+                });
+            }
+
+            function displayResult(result) {
+                // Điểm và xếp loại
+                $('#suggestedScore').val(result.suggestedScore);
+                $('#grade').val(result.grade);
+
+                // Tiêu chí
+                let criteriaHtml = '';
+                result.criteria.forEach(function(criterion) {
+                    let percentage = (criterion.score / criterion.maxScore * 100).toFixed(0);
+                    criteriaHtml += `
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <strong>${criterion.name}</strong>
+                                <span>${criterion.score}/${criterion.maxScore}</span>
+                            </div>
+                            <div class="progress" style="height: 20px;">
+                                <div class="progress-bar bg-${percentage >= 80 ? 'success' : percentage >= 60 ? 'info' : percentage >= 40 ? 'warning' : 'danger'}" 
+                                     style="width: ${percentage}%">
+                                    ${percentage}%
+                                </div>
+                            </div>
+                            <small class="text-muted">${criterion.comment}</small>
+                        </div>
+                    `;
+                });
+                $('#criteriaArea').html(criteriaHtml);
+
+                // Điểm mạnh
+                let strengthsHtml = '';
+                result.strengths.forEach(function(strength) {
+                    strengthsHtml += `<li class="mb-2"><i class="bi bi-check-circle-fill text-success"></i> ${strength}</li>`;
+                });
+                $('#strengthsList').html(strengthsHtml);
+
+                // Cần cải thiện
+                let improvementsHtml = '';
+                result.improvements.forEach(function(improvement) {
+                    improvementsHtml += `<li class="mb-2"><i class="bi bi-arrow-right-circle-fill text-warning"></i> ${improvement}</li>`;
+                });
+                $('#improvementsList').html(improvementsHtml);
+
+                // Feedback
+                let fullFeedback = `${result.overallComment}\n\n`;
+                fullFeedback += `✅ ĐIỂM MẠNH:\n`;
+                result.strengths.forEach(function(s) {
+                    fullFeedback += `- ${s}\n`;
+                });
+                fullFeedback += `\n⚠️ CẦN CẢI THIỆN:\n`;
+                result.improvements.forEach(function(i) {
+                    fullFeedback += `- ${i}\n`;
+                });
+                fullFeedback += `\n${result.feedback}`;
+                
+                $('#feedback').val(fullFeedback);
+            }
+        });
+    </script>
+}

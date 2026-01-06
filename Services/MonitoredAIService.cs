@@ -1,4 +1,6 @@
-﻿namespace ClassStudyManagement.Services
+﻿using OpenAI.Chat;
+
+namespace ClassStudyManagement.Services
 {
     public class MonitoredAIService : IAIService
     {
@@ -60,6 +62,33 @@
         {
             CheckAndIncrementRequestCount();
             return await _innerService.GenerateAssignmentDescriptionAsync(title, subjectName, level);
+        }
+
+        public async Task<GradingResult> GradeSubmissionAsync(
+            string assignmentTitle, 
+            string assignmentDescription, 
+            string submissionContent, 
+            double maxScore)
+        {
+            CheckAndIncrementRequestCount();
+            return await _innerService.GradeSubmissionAsync(assignmentTitle, assignmentDescription, submissionContent, maxScore);
+        }
+
+        public async Task<PlagiarismResult> CheckPlagiarismAsync(
+            string submissionContent, 
+            List<string> otherSubmissions)
+        {
+            CheckAndIncrementRequestCount();
+            return await _innerService.CheckPlagiarismAsync(submissionContent, otherSubmissions);
+        }
+
+        public async Task<ChatbotResponse> ChatAsync(
+            string question, 
+            string? subject = null, 
+            List<ChatMessage>? conversationHistory = null)
+        {
+            CheckAndIncrementRequestCount();
+            return await _innerService.ChatAsync(question, subject, conversationHistory);
         }
 
         // Method để xem thống kê (optional - có thể gọi từ admin panel)

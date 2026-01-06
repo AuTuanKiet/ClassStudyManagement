@@ -18,10 +18,32 @@ namespace ClassStudyManagement.Data
         public DbSet<ClassSubject> ClassSubjects { get; set; }
         public DbSet<Assignment> Assignments { get; set; }
         public DbSet<Submission> Submissions { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
+        public DbSet<NotificationComment> NotificationComments { get; set; }
+        public DbSet<LearningMaterial> LearningMaterials { get; set; }
+        public DbSet<ChatHistory> ChatHistories { get; set; }
+
+        // Views
+        public DbSet<StudentDeadline> StudentDeadlines { get; set; }
+        public DbSet<PendingSubmission> PendingSubmissions { get; set; }
+        public DbSet<StudentAssignmentStatus> StudentAssignmentStatuses { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            // Cấu hình cho Views
+            modelBuilder.Entity<StudentDeadline>()
+                .ToView("VW_StudentDeadlines")
+                .HasNoKey();
+
+            modelBuilder.Entity<PendingSubmission>()
+                .ToView("VW_PendingSubmissions")
+                .HasKey(ps => ps.AssignmentID);
+
+            modelBuilder.Entity<StudentAssignmentStatus>()
+                .ToView("VW_StudentAssignmentStatus")
+                .HasKey(sas => sas.AssignmentID);
 
             // Cấu hình relationship cho Subject
             modelBuilder.Entity<Subject>()
@@ -43,7 +65,6 @@ namespace ClassStudyManagement.Data
                 .HasForeignKey(cs => cs.SubjectID)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Đảm bảo unique constraint (tùy chọn - nếu 1 lớp không được gán 2 lần cùng 1 môn)
             modelBuilder.Entity<ClassSubject>()
                 .HasIndex(cs => new { cs.ClassID, cs.SubjectID })
                 .IsUnique();
@@ -79,6 +100,64 @@ namespace ClassStudyManagement.Data
                 .WithMany()
                 .HasForeignKey(s => s.StudentID)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // Cấu hình relationship cho Notification
+            modelBuilder.Entity<Notification>()
+                .HasOne(n => n.Class)
+                .WithMany()
+                .HasForeignKey(n => n.ClassID)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Notification>()
+                .HasOne(n => n.Teacher)
+                .WithMany()
+                .HasForeignKey(n => n.TeacherID)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Cấu hình relationship cho NotificationComment
+            modelBuilder.Entity<NotificationComment>()
+                .HasOne(nc => nc.Notification)
+                .WithMany(n => n.Comments)
+                .HasForeignKey(nc => nc.NotificationID)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<NotificationComment>()
+                .HasOne(nc => nc.User)
+                .WithMany()
+                .HasForeignKey(nc => nc.UserID)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Cấu hình relationship cho LearningMaterial
+            modelBuilder.Entity<LearningMaterial>()
+                .HasOne(lm => lm.Subject)
+                .WithMany()
+                .HasForeignKey(lm => lm.SubjectID)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<LearningMaterial>()
+                .HasOne(lm => lm.Class)
+                .WithMany()
+                .HasForeignKey(lm => lm.ClassID)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<LearningMaterial>()
+                .HasOne(lm => lm.Uploader)
+                .WithMany()
+                .HasForeignKey(lm => lm.UploadedBy)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Cấu hình relationship cho ChatHistory
+            modelBuilder.Entity<ChatHistory>()
+                .HasOne(ch => ch.User)
+                .WithMany()
+                .HasForeignKey(ch => ch.UserID)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<ChatHistory>()
+                .HasOne(ch => ch.Subject)
+                .WithMany()
+                .HasForeignKey(ch => ch.SubjectID)
+                .OnDelete(DeleteBehavior.SetNull);
         }
     }
 }
