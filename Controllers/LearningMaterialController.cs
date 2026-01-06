@@ -1,5 +1,6 @@
 ﻿using ClassStudyManagement.Data;
 using ClassStudyManagement.Models;
+using ClassStudyManagement.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -10,11 +11,13 @@ namespace ClassStudyManagement.Controllers
     {
         private readonly ApplicationDbContext _db;
         private readonly IWebHostEnvironment _webHostEnvironment;
+        private readonly IAIService _aiService;
 
-        public LearningMaterialController(ApplicationDbContext db, IWebHostEnvironment webHostEnvironment)
+        public LearningMaterialController(ApplicationDbContext db, IWebHostEnvironment webHostEnvironment, IAIService aiService)
         {
             _db = db;
             _webHostEnvironment = webHostEnvironment;
+            _aiService = aiService;
         }
 
         // GET: Danh sách tài liệu
@@ -350,6 +353,123 @@ namespace ClassStudyManagement.Controllers
             }
 
             return RedirectToAction("Index");
+        }
+
+        // GET: Summarize Document
+        [HttpGet]
+        public IActionResult Summarize(int? id)
+        {
+            int? userId = HttpContext.Session.GetInt32("UserID");
+            if (userId == null)
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            if (id == null || id == 0)
+            {
+                return NotFound();
+            }
+
+            var material = _db.LearningMaterials
+                .Include(lm => lm.Subject)
+                .Include(lm => lm.Class)
+                .Include(lm => lm.Uploader)
+                .FirstOrDefault(lm => lm.MaterialID == id);
+
+            if (material == null)
+            {
+                return NotFound();
+            }
+
+            // Kiểm tra quyền truy cập
+            var role = HttpContext.Session.GetString("Role");
+            if (role == "Teacher" && material.UploadedBy != userId.Value)
+            {
+                var isTeacherOfClass = _db.Classes.Any(c => c.ID == material.ClassID && c.TeacherID == userId.Value);
+                if (!isTeacherOfClass)
+                {
+                    TempData["Error"] = "Bạn không có quyền truy cập tài liệu này!";
+                    return RedirectToAction("Index");
+                }
+            }
+            else if (role == "Student")
+            {
+                var isStudentInClass = _db.ClassMembers.Any(cm => cm.UserID == userId.Value && cm.ClassID == material.ClassID);
+                if (!isStudentInClass)
+                {
+                    TempData["Error"] = "Bạn không có quyền truy cập tài liệu này!";
+                    return RedirectToAction("Index");
+                }
+            }
+
+            return View(material);
+        }
+
+        // POST: Get AI Summary
+        [HttpPost]
+        public async Task<IActionResult> GetSummary(int materialId, string summaryLevel = "medium")
+        {
+            int? userId = HttpContext.Session.GetInt32("UserID");
+            if (userId == null)
+            {
+                return Json(new { success = false, message = "Vui lòng đăng nhập!" });
+            }
+
+            var material = _db.LearningMaterials
+                .Include(lm => lm.Subject)
+                .Include(lm => lm.Class)
+                .FirstOrDefault(lm => lm.MaterialID == materialId);
+
+            if (material == null)
+            {
+                return Json(new { success = false, message = "Không tìm thấy tài liệu!" });
+            }
+
+            try
+            {
+                // Đọc nội dung file (chỉ support text-based files)
+                var filePath = Path.Combine(_webHostEnvironment.WebRootPath, material.FilePath.TrimStart('/'));
+                
+                string fileContent = "";
+                var extension = Path.GetExtension(filePath).ToLower();
+
+                if (extension == ".txt")
+                {
+                    fileContent = await System.IO.File.ReadAllTextAsync(filePath);
+                }
+                else
+                {
+                    // Sử dụng Description làm nội dung nếu không phải text file
+                    fileContent = material.Description ?? material.Title;
+                }
+
+                // Giới hạn độ dài content (tránh vượt quá token limit)
+                if (fileContent.Length > 10000)
+                {
+                    fileContent = fileContent.Substring(0, 10000) + "... (nội dung đã được rút gọn)";
+                }
+
+                // Gọi AI
+                var summary = await _aiService.SummarizeDocumentAsync(
+                    material.Title,
+                    fileContent,
+                    summaryLevel
+                );
+
+                return Json(new
+                {
+                    success = true,
+                    summary = summary
+                });
+            }
+            catch (Exception ex)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Lỗi khi tạo tóm tắt: " + ex.Message
+                });
+            }
         }
 
         // Helper method

@@ -1,0 +1,365 @@
+﻿@{
+    ViewData["Title"] = "Lộ Trình Học Tập Cá Nhân";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-11">
+            <!-- Header -->
+            <div class="card shadow mb-4">
+                <div class="card-header bg-gradient-primary text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <h4 class="mb-0">
+                        <i class="bi bi-map"></i> Lộ Trình Học Tập Cá Nhân
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>AI sẽ phân tích kết quả học tập của bạn và đề xuất lộ trình học tập phù hợp!</strong>
+                        <ul class="mb-0 mt-2">
+                            <li>Phân tích điểm mạnh và điểm yếu</li>
+                            <li>Đề xuất lộ trình từng tuần với hoạt động cụ thể</li>
+                            <li>Cá nhân hóa theo mục tiêu và năng lực của bạn</li>
+                            <li>Theo dõi tiến độ qua các milestone</li>
+                        </ul>
+                    </div>
+
+                    <form id="pathForm">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">
+                                        Môn học <span class="text-danger">*</span>
+                                    </label>
+                                    <select id="subjectId" class="form-select" required>
+                                        <option value="">-- Chọn môn học --</option>
+                                        @foreach (var item in ViewBag.Subjects as SelectList)
+                                        {
+                                            <option value="@item.Value">@item.Text</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">
+                                        Mục tiêu <span class="text-danger">*</span>
+                                    </label>
+                                    <select id="goal" class="form-select" required>
+                                        <option value="improve">Cải thiện điểm số</option>
+                                        <option value="master">Làm chủ môn học</option>
+                                        <option value="catchup">Bắt kịp chương trình</option>
+                                        <option value="advance">Học nâng cao</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">
+                                        Thời gian <span class="text-danger">*</span>
+                                    </label>
+                                    <select id="durationWeeks" class="form-select" required>
+                                        <option value="2">2 tuần</option>
+                                        <option value="4" selected>4 tuần (khuyến nghị)</option>
+                                        <option value="6">6 tuần</option>
+                                        <option value="8">8 tuần</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="text-center">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-magic"></i> Tạo Lộ Trình Học Tập
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Loading -->
+            <div id="loadingArea" class="card shadow d-none">
+                <div class="card-body text-center py-5">
+                    <div class="spinner-border text-primary" style="width: 4rem; height: 4rem;">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <h4 class="mt-3 text-primary">
+                        <i class="bi bi-robot"></i> AI đang phân tích kết quả học tập...
+                    </h4>
+                    <p class="text-muted">Vui lòng chờ trong giây lát</p>
+                </div>
+            </div>
+
+            <!-- Result -->
+            <div id="resultArea" class="d-none">
+                <!-- Overview -->
+                <div class="card shadow mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-clipboard-check"></i> <span id="pathTitle"></span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p id="pathOverview" class="lead"></p>
+                    </div>
+                </div>
+
+                <!-- Analysis -->
+                <div class="card shadow mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-graph-up"></i> Phân Tích Năng Lực
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <h6><i class="bi bi-award"></i> Điểm trung bình</h6>
+                                    <div class="progress" style="height: 30px;">
+                                        <div id="avgScoreBar" class="progress-bar" role="progressbar"></div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <h6><i class="bi bi-bar-chart"></i> Trình độ hiện tại</h6>
+                                    <span id="currentLevel" class="badge fs-5"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h6><i class="bi bi-palette"></i> Phong cách học tập</h6>
+                                <p id="learningStyle"></p>
+                            </div>
+                        </div>
+
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <h6 class="text-success"><i class="bi bi-check-circle"></i> Đã nắm vững</h6>
+                                <div id="topicsMastered"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="text-warning"><i class="bi bi-exclamation-circle"></i> Cần cải thiện</h6>
+                                <div id="topicsNeedImprovement"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Weekly Plan -->
+                <div class="card shadow mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-calendar-week"></i> Lộ Trình Từng Tuần
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="weeklyPlan"></div>
+                    </div>
+                </div>
+
+                <!-- Milestones -->
+                <div class="card shadow mb-4">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0">
+                            <i class="bi bi-flag"></i> Các Mốc Quan Trọng
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="milestones"></div>
+                    </div>
+                </div>
+
+                <!-- Resources & Motivation -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card shadow mb-4">
+                            <div class="card-header bg-secondary text-white">
+                                <h6 class="mb-0">
+                                    <i class="bi bi-book"></i> Tài Liệu Tham Khảo
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <ul id="resources" class="list-unstyled"></ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card shadow mb-4 border-success">
+                            <div class="card-header bg-success text-white">
+                                <h6 class="mb-0">
+                                    <i class="bi bi-heart"></i> Lời Động Viên
+                                </h6>
+                            </div>
+                            <div class="card-body">
+                                <p id="motivation" class="fst-italic"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="text-center">
+                    <button class="btn btn-outline-primary" onclick="window.print()">
+                        <i class="bi bi-printer"></i> In lộ trình
+                    </button>
+                    <button class="btn btn-outline-secondary" onclick="location.reload()">
+                        <i class="bi bi-arrow-clockwise"></i> Tạo lộ trình mới
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('#pathForm').submit(function(e) {
+                e.preventDefault();
+                generatePath();
+            });
+
+            function generatePath() {
+                const subjectId = $('#subjectId').val();
+                const goal = $('#goal').val();
+                const durationWeeks = $('#durationWeeks').val();
+
+                if (!subjectId) {
+                    alert('Vui lòng chọn môn học!');
+                    return;
+                }
+
+                $('#loadingArea').removeClass('d-none');
+                $('#resultArea').addClass('d-none');
+
+                $.post('@Url.Action("GeneratePath", "LearningPath")', {
+                    subjectId: subjectId,
+                    goal: goal,
+                    durationWeeks: durationWeeks
+                }, function(response) {
+                    $('#loadingArea').addClass('d-none');
+
+                    if (response.success) {
+                        displayPath(response.path);
+                        $('#resultArea').removeClass('d-none');
+                        $('html, body').animate({ scrollTop: $('#resultArea').offset().top - 20 }, 500);
+                    } else {
+                        alert('Lỗi: ' + response.message);
+                    }
+                }).fail(function() {
+                    $('#loadingArea').addClass('d-none');
+                    alert('Lỗi kết nối! Vui lòng thử lại.');
+                });
+            }
+
+            function displayPath(path) {
+                // Overview
+                $('#pathTitle').text(path.title);
+                $('#pathOverview').text(path.overview);
+
+                // Analysis
+                const avgScore = path.analysis.averageScore.toFixed(1);
+                $('#avgScoreBar').css('width', avgScore + '%')
+                    .text(avgScore + '%')
+                    .removeClass('bg-danger bg-warning bg-info bg-success')
+                    .addClass(avgScore >= 80 ? 'bg-success' : avgScore >= 60 ? 'bg-info' : avgScore >= 40 ? 'bg-warning' : 'bg-danger');
+
+                const levelClass = path.analysis.currentLevel === 'Advanced' ? 'bg-success' :
+                                  path.analysis.currentLevel === 'Intermediate' ? 'bg-info' : 'bg-warning';
+                $('#currentLevel').text(path.analysis.currentLevel).removeClass().addClass('badge fs-5 ' + levelClass);
+
+                $('#learningStyle').text(path.analysis.learningStyle);
+
+                let masteredHtml = '<ul class="list-unstyled">';
+                path.analysis.topicsMastered.forEach(t => {
+                    masteredHtml += `<li><i class="bi bi-check-circle-fill text-success"></i> ${t}</li>`;
+                });
+                masteredHtml += '</ul>';
+                $('#topicsMastered').html(masteredHtml);
+
+                let improvementHtml = '<ul class="list-unstyled">';
+                path.analysis.topicsNeedImprovement.forEach(t => {
+                    improvementHtml += `<li><i class="bi bi-arrow-right-circle text-warning"></i> ${t}</li>`;
+                });
+                improvementHtml += '</ul>';
+                $('#topicsNeedImprovement').html(improvementHtml);
+
+                // Weekly Plan
+                let weekHtml = '';
+                path.weeks.forEach((week, index) => {
+                    weekHtml += `
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button ${index === 0 ? '' : 'collapsed'}" type="button" 
+                                        data-bs-toggle="collapse" data-bs-target="#week${week.weekNumber}">
+                                    <strong>Tuần ${week.weekNumber}: ${week.theme}</strong>
+                                </button>
+                            </h2>
+                            <div id="week${week.weekNumber}" class="accordion-collapse collapse ${index === 0 ? 'show' : ''}">
+                                <div class="accordion-body">
+                                    <h6><i class="bi bi-bullseye"></i> Mục tiêu:</h6>
+                                    <ul>
+                                        ${week.goals.map(g => `<li>${g}</li>`).join('')}
+                                    </ul>
+                                    
+                                    <h6><i class="bi bi-list-task"></i> Hoạt động:</h6>
+                                    ${week.activities.map(act => `
+                                        <div class="card mb-2">
+                                            <div class="card-body">
+                                                <div class="d-flex justify-content-between">
+                                                    <span><strong>${act.title}</strong> <span class="badge bg-secondary">${act.type}</span></span>
+                                                    <span class="text-muted"><i class="bi bi-clock"></i> ${act.estimatedMinutes} phút</span>
+                                                </div>
+                                                <p class="mb-0 mt-2">${act.description}</p>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                    
+                                    <div class="alert alert-light mt-3">
+                                        <strong><i class="bi bi-clipboard-check"></i> Đánh giá:</strong> ${week.assessment}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                $('#weeklyPlan').html('<div class="accordion">' + weekHtml + '</div>');
+
+                // Milestones
+                let milestoneHtml = '';
+                path.milestones.forEach(m => {
+                    milestoneHtml += `
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <h6 class="card-title">
+                                    <i class="bi bi-flag-fill text-warning"></i> ${m.title}
+                                    <span class="badge bg-info ms-2">Tuần ${m.weekNumber}</span>
+                                </h6>
+                                <p class="mb-2">${m.description}</p>
+                                <small class="text-muted">
+                                    <strong>Tiêu chí hoàn thành:</strong> ${m.successCriteria}
+                                </small>
+                            </div>
+                        </div>
+                    `;
+                });
+                $('#milestones').html(milestoneHtml);
+
+                // Resources
+                let resourceHtml = '';
+                path.recommendedResources.forEach(r => {
+                    resourceHtml += `<li class="mb-2"><i class="bi bi-link-45deg text-primary"></i> ${r}</li>`;
+                });
+                $('#resources').html(resourceHtml);
+
+                // Motivation
+                $('#motivation').text(path.motivation);
+            }
+        });
+    </script>
+}
+
+<style>
+    @@media print {
+        .btn, .card-header { display: none !important; }
+    }
+</style>

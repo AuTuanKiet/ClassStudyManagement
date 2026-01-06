@@ -102,6 +102,10 @@ build_metadata.AdditionalFiles.CssScope =
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ2xhc3NcTWVtYmVycy5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
+[D:/ChuyenDeTongHop/ClassStudyManagement/ClassStudyManagement/Views/DeadlineAlert/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcRGVhZGxpbmVBbGVydFxJbmRleC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 
+
 [D:/ChuyenDeTongHop/ClassStudyManagement/ClassStudyManagement/Views/Home/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
@@ -118,8 +122,16 @@ build_metadata.AdditionalFiles.CssScope =
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTGVhcm5pbmdNYXRlcmlhbFxJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
+[D:/ChuyenDeTongHop/ClassStudyManagement/ClassStudyManagement/Views/LearningMaterial/Summarize.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTGVhcm5pbmdNYXRlcmlhbFxTdW1tYXJpemUuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
 [D:/ChuyenDeTongHop/ClassStudyManagement/ClassStudyManagement/Views/LearningMaterial/Upload.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTGVhcm5pbmdNYXRlcmlhbFxVcGxvYWQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[D:/ChuyenDeTongHop/ClassStudyManagement/ClassStudyManagement/Views/LearningPath/Index.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcTGVhcm5pbmdQYXRoXEluZGV4LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
 [D:/ChuyenDeTongHop/ClassStudyManagement/ClassStudyManagement/Views/Notification/Create.cshtml]

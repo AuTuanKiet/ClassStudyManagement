@@ -19,14 +19,12 @@ namespace ClassStudyManagement.Services
         {
             lock (_lock)
             {
-                // Reset counter nếu đã qua 1 giờ
                 if (DateTime.UtcNow - _lastResetTime > TimeSpan.FromHours(1))
                 {
                     _requestCount = 0;
                     _lastResetTime = DateTime.UtcNow;
                 }
 
-                // Kiểm tra giới hạn
                 if (_requestCount >= MAX_REQUESTS_PER_HOUR)
                 {
                     throw new Exception($"Đã đạt giới hạn {MAX_REQUESTS_PER_HOUR} request AI trong giờ này! Vui lòng thử lại sau.");
@@ -91,7 +89,35 @@ namespace ClassStudyManagement.Services
             return await _innerService.ChatAsync(question, subject, conversationHistory);
         }
 
-        // Method để xem thống kê (optional - có thể gọi từ admin panel)
+        public async Task<DocumentSummary> SummarizeDocumentAsync(
+            string documentTitle, 
+            string documentContent, 
+            string summaryLevel = "medium")
+        {
+            CheckAndIncrementRequestCount();
+            return await _innerService.SummarizeDocumentAsync(documentTitle, documentContent, summaryLevel);
+        }
+
+        public async Task<LearningPathSuggestion> SuggestLearningPathAsync(
+            string studentName,
+            string subjectName,
+            List<StudentPerformance> performances,
+            string goal = "improve",
+            int durationWeeks = 4)
+        {
+            CheckAndIncrementRequestCount();
+            return await _innerService.SuggestLearningPathAsync(studentName, subjectName, performances, goal, durationWeeks);
+        }
+
+        public async Task<DeadlineAlertSuggestion> AnalyzeDeadlinesAsync(
+            string studentName,
+            List<DeadlineInfo> upcomingDeadlines,
+            StudentWorkload workload)
+        {
+            CheckAndIncrementRequestCount();
+            return await _innerService.AnalyzeDeadlinesAsync(studentName, upcomingDeadlines, workload);
+        }
+
         public static (int CurrentCount, int MaxCount, DateTime LastReset) GetStatistics()
         {
             lock (_lock)
@@ -100,7 +126,6 @@ namespace ClassStudyManagement.Services
             }
         }
 
-        // Method để reset counter thủ công (optional)
         public static void ResetCounter()
         {
             lock (_lock)

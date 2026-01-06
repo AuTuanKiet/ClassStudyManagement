@@ -54,7 +54,6 @@ namespace ClassStudyManagement.Services
             });
         }
 
-        // Không cache grading - luôn mới
         public async Task<GradingResult> GradeSubmissionAsync(
             string assignmentTitle, 
             string assignmentDescription, 
@@ -64,7 +63,6 @@ namespace ClassStudyManagement.Services
             return await _innerService.GradeSubmissionAsync(assignmentTitle, assignmentDescription, submissionContent, maxScore);
         }
 
-        // Không cache plagiarism - luôn mới
         public async Task<PlagiarismResult> CheckPlagiarismAsync(
             string submissionContent, 
             List<string> otherSubmissions)
@@ -72,13 +70,59 @@ namespace ClassStudyManagement.Services
             return await _innerService.CheckPlagiarismAsync(submissionContent, otherSubmissions);
         }
 
-        // Không cache chat - cần context mới
         public async Task<ChatbotResponse> ChatAsync(
             string question, 
             string? subject = null, 
             List<ChatMessage>? conversationHistory = null)
         {
             return await _innerService.ChatAsync(question, subject, conversationHistory);
+        }
+
+        public async Task<DocumentSummary> SummarizeDocumentAsync(string documentTitle, string documentContent, string summaryLevel = "medium")
+        {
+            var contentHash = documentContent.GetHashCode().ToString();
+            var cacheKey = $"summary_{documentTitle}_{contentHash}_{summaryLevel}";
+            
+            if (_cache.TryGetValue(cacheKey, out DocumentSummary? cachedResult))
+            {
+                Console.WriteLine($"[Cache HIT] {cacheKey}");
+                return cachedResult!;
+            }
+
+            Console.WriteLine($"[Cache MISS] {cacheKey}");
+            var result = await _innerService.SummarizeDocumentAsync(documentTitle, documentContent, summaryLevel);
+            _cache.Set(cacheKey, result, TimeSpan.FromDays(7));
+            return result;
+        }
+
+        public async Task<LearningPathSuggestion> SuggestLearningPathAsync(
+            string studentName,
+            string subjectName,
+            List<StudentPerformance> performances,
+            string goal = "improve",
+            int durationWeeks = 4)
+        {
+            var perfHash = string.Join(",", performances.Select(p => $"{p.Score}/{p.MaxScore}")).GetHashCode();
+            var cacheKey = $"learningpath_{studentName}_{subjectName}_{goal}_{durationWeeks}_{perfHash}";
+
+            if (_cache.TryGetValue(cacheKey, out LearningPathSuggestion? cachedResult))
+            {
+                Console.WriteLine($"[Cache HIT] {cacheKey}");
+                return cachedResult!;
+            }
+
+            Console.WriteLine($"[Cache MISS] {cacheKey}");
+            var result = await _innerService.SuggestLearningPathAsync(studentName, subjectName, performances, goal, durationWeeks);
+            _cache.Set(cacheKey, result, TimeSpan.FromDays(7));
+            return result;
+        }
+
+        public async Task<DeadlineAlertSuggestion> AnalyzeDeadlinesAsync(
+            string studentName,
+            List<DeadlineInfo> upcomingDeadlines,
+            StudentWorkload workload)
+        {
+            return await _innerService.AnalyzeDeadlinesAsync(studentName, upcomingDeadlines, workload);
         }
     }
 }

@@ -86,5 +86,55 @@ namespace ClassStudyManagement.Services
             else
                 return await _mockAIService.ChatAsync(question, subject, conversationHistory);
         }
+
+        public async Task<DocumentSummary> SummarizeDocumentAsync(
+            string documentTitle, 
+            string documentContent, 
+            string summaryLevel = "medium")
+        {
+            try
+            {
+                return await _openAIService.SummarizeDocumentAsync(documentTitle, documentContent, summaryLevel);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Hybrid] OpenAI failed, using Mock: {ex.Message}");
+                return await _mockAIService.SummarizeDocumentAsync(documentTitle, documentContent, summaryLevel);
+            }
+        }
+
+        public async Task<LearningPathSuggestion> SuggestLearningPathAsync(
+            string studentName,
+            string subjectName,
+            List<StudentPerformance> performances,
+            string goal = "improve",
+            int durationWeeks = 4)
+        {
+            try
+            {
+                return await _openAIService.SuggestLearningPathAsync(studentName, subjectName, performances, goal, durationWeeks);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Hybrid] OpenAI failed, using Mock: {ex.Message}");
+                return await _mockAIService.SuggestLearningPathAsync(studentName, subjectName, performances, goal, durationWeeks);
+            }
+        }
+
+        public async Task<DeadlineAlertSuggestion> AnalyzeDeadlinesAsync(
+            string studentName,
+            List<DeadlineInfo> upcomingDeadlines,
+            StudentWorkload workload)
+        {
+            try
+            {
+                return await _openAIService.AnalyzeDeadlinesAsync(studentName, upcomingDeadlines, workload);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Hybrid] OpenAI failed, using Mock: {ex.Message}");
+                return await _mockAIService.AnalyzeDeadlinesAsync(studentName, upcomingDeadlines, workload);
+            }
+        }
     }
 }

@@ -98,6 +98,9 @@
                             <i class="bi bi-arrow-left"></i> Quay lại
                         </a>
                         <div class="d-flex gap-2">
+                            <a asp-action="Summarize" asp-route-id="@Model.MaterialID" class="btn btn-info">
+                                <i class="bi bi-magic"></i> AI Tóm Tắt
+                            </a>
                             <a asp-action="Download" asp-route-id="@Model.MaterialID" class="btn btn-success">
                                 <i class="bi bi-download"></i> Tải xuống
                             </a>

@@ -1,0 +1,284 @@
+﻿@model ClassStudyManagement.Models.LearningMaterial
+
+@{
+    ViewData["Title"] = "AI Tóm Tắt Tài Liệu";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- Header -->
+            <div class="card shadow mb-4">
+                <div class="card-header bg-info text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-file-text"></i> AI Tóm Tắt Tài Liệu
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        <strong>Hướng dẫn:</strong>
+                        <ol class="mb-0 mt-2">
+                            <li>Chọn mức độ tóm tắt phù hợp với nhu cầu</li>
+                            <li>Click "Tóm Tắt" để AI phân tích tài liệu</li>
+                            <li>Đọc bản tóm tắt để nắm bắt nội dung chính nhanh chóng</li>
+                        </ol>
+                        <small class="text-muted">💡 Lưu ý: Tóm tắt AI là công cụ hỗ trợ, bạn vẫn nên đọc tài liệu gốc để hiểu sâu.</small>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p class="mb-1">
+                                <i class="@Model.FileIcon me-2" style="font-size: 1.5rem;"></i>
+                                <strong>@Model.Title</strong>
+                            </p>
+                            <p class="mb-1"><strong>Môn học:</strong> @Model.Subject?.SubjectName</p>
+                            <p class="mb-0"><strong>Lớp:</strong> @Model.Class?.ClassName</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-1"><strong>Người upload:</strong> @Model.Uploader?.FullName</p>
+                            <p class="mb-1"><strong>Ngày upload:</strong> @Model.UploadedAt.ToString("dd/MM/yyyy")</p>
+                            <p class="mb-0">
+                                <a href="@Model.FilePath" target="_blank" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-download"></i> Tải tài liệu gốc
+                                </a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <!-- Control Panel -->
+                <div class="col-lg-3">
+                    <div class="card shadow">
+                        <div class="card-header bg-secondary text-white">
+                            <h6 class="mb-0">Tùy chọn</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label">Mức độ tóm tắt:</label>
+                                <select id="summaryLevel" class="form-select">
+                                    <option value="brief">Ngắn gọn</option>
+                                    <option value="medium" selected>Trung bình</option>
+                                    <option value="detailed">Chi tiết</option>
+                                </select>
+                                <small class="text-muted">
+                                    <ul class="small ps-3 mt-2 mb-0">
+                                        <li><strong>Ngắn gọn:</strong> 1-2 đoạn</li>
+                                        <li><strong>Trung bình:</strong> 3-5 điểm chính</li>
+                                        <li><strong>Chi tiết:</strong> Đầy đủ các khía cạnh</li>
+                                    </ul>
+                                </small>
+                            </div>
+
+                            <button type="button" class="btn btn-info w-100 mb-2" id="summarizeBtn">
+                                <i class="bi bi-magic"></i> Tóm Tắt
+                            </button>
+
+                            <a asp-action="Details" asp-route-id="@Model.MaterialID" class="btn btn-outline-secondary w-100">
+                                <i class="bi bi-arrow-left"></i> Quay lại
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary Result -->
+                <div class="col-lg-9">
+                    <div class="card shadow">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0">
+                                <i class="bi bi-file-earmark-text"></i> Kết Quả Tóm Tắt
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <!-- Welcome State -->
+                            <div id="welcomeState" class="text-center py-5">
+                                <i class="bi bi-file-text" style="font-size: 4rem; color: #6c757d;"></i>
+                                <h4 class="mt-3 text-muted">Sẵn sàng tóm tắt tài liệu!</h4>
+                                <p class="text-muted">Click nút "Tóm Tắt" để bắt đầu</p>
+                            </div>
+
+                            <!-- Loading State -->
+                            <div id="loadingState" class="text-center py-5 d-none">
+                                <div class="spinner-border text-info" role="status" style="width: 3rem; height: 3rem;">
+                                    <span class="visually-hidden">Loading...</span>
+                                </div>
+                                <p class="mt-3 text-muted">
+                                    <i class="bi bi-magic"></i> AI đang phân tích và tóm tắt tài liệu...
+                                </p>
+                            </div>
+
+                            <!-- Summary Result -->
+                            <div id="summaryResult" class="d-none">
+                                <!-- Short Summary -->
+                                <div class="alert alert-info mb-4">
+                                    <h5 class="alert-heading">
+                                        <i class="bi bi-file-richtext"></i> Tóm Tắt Ngắn Gọn
+                                    </h5>
+                                    <p id="shortSummary" class="mb-0"></p>
+                                </div>
+
+                                <!-- Reading Time -->
+                                <div class="mb-3">
+                                    <small class="text-muted">
+                                        <i class="bi bi-clock"></i> Thời gian đọc ước tính: 
+                                        <strong id="readingTime"></strong> phút
+                                    </small>
+                                </div>
+
+                                <!-- Key Points -->
+                                <div class="mb-4">
+                                    <h5><i class="bi bi-star"></i> Điểm Chính</h5>
+                                    <div id="keyPointsList"></div>
+                                </div>
+
+                                <!-- Main Ideas -->
+                                <div class="mb-4">
+                                    <h5><i class="bi bi-lightbulb"></i> Ý Chính</h5>
+                                    <ul id="mainIdeasList" class="list-group"></ul>
+                                </div>
+
+                                <!-- Important Terms -->
+                                <div class="mb-4">
+                                    <h5><i class="bi bi-bookmark"></i> Thuật Ngữ Quan Trọng</h5>
+                                    <div id="importantTerms"></div>
+                                </div>
+
+                                <!-- Detailed Summary -->
+                                <div class="mb-4">
+                                    <h5><i class="bi bi-file-text"></i> Tóm Tắt Chi Tiết</h5>
+                                    <div class="p-3 bg-light rounded" id="detailedSummary"></div>
+                                </div>
+
+                                <!-- Study Questions -->
+                                <div class="mb-4">
+                                    <h5><i class="bi bi-question-circle"></i> Câu Hỏi Tự Kiểm Tra</h5>
+                                    <div id="studyQuestions"></div>
+                                </div>
+
+                                <!-- Conclusion -->
+                                <div class="alert alert-success">
+                                    <h5 class="alert-heading">
+                                        <i class="bi bi-check-circle"></i> Kết Luận
+                                    </h5>
+                                    <p id="conclusion" class="mb-0"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            $('#summarizeBtn').click(function() {
+                summarize();
+            });
+
+            function summarize() {
+                const summaryLevel = $('#summaryLevel').val();
+
+                // Show loading
+                $('#welcomeState').addClass('d-none');
+                $('#summaryResult').addClass('d-none');
+                $('#loadingState').removeClass('d-none');
+                $('#summarizeBtn').prop('disabled', true);
+
+                $.post('@Url.Action("GetSummary", "LearningMaterial")', {
+                    materialId: @Model.MaterialID,
+                    summaryLevel: summaryLevel
+                }, function(response) {
+                    $('#loadingState').addClass('d-none');
+                    $('#summarizeBtn').prop('disabled', false);
+
+                    if (response.success) {
+                        displaySummary(response.summary);
+                        $('#summaryResult').removeClass('d-none');
+                    } else {
+                        alert('Lỗi: ' + response.message);
+                        $('#welcomeState').removeClass('d-none');
+                    }
+                }).fail(function() {
+                    $('#loadingState').addClass('d-none');
+                    $('#summarizeBtn').prop('disabled', false);
+                    alert('Lỗi kết nối! Vui lòng thử lại.');
+                    $('#welcomeState').removeClass('d-none');
+                });
+            }
+
+            function displaySummary(summary) {
+                // Short Summary
+                $('#shortSummary').text(summary.shortSummary);
+
+                // Reading Time
+                $('#readingTime').text(summary.estimatedReadingMinutes);
+
+                // Key Points
+                let keyPointsHtml = '';
+                summary.keyPoints.forEach(function(kp) {
+                    const badgeClass = kp.importance === 'High' ? 'danger' : 
+                                      kp.importance === 'Medium' ? 'warning' : 'secondary';
+                    keyPointsHtml += `
+                        <div class="card mb-2">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="mb-0">${kp.title}</h6>
+                                    <span class="badge bg-${badgeClass}">${kp.importance}</span>
+                                </div>
+                                <p class="mb-0">${kp.content}</p>
+                            </div>
+                        </div>
+                    `;
+                });
+                $('#keyPointsList').html(keyPointsHtml);
+
+                // Main Ideas
+                let mainIdeasHtml = '';
+                summary.mainIdeas.forEach(function(idea) {
+                    mainIdeasHtml += `
+                        <li class="list-group-item">
+                            <i class="bi bi-check-circle text-success"></i> ${idea}
+                        </li>
+                    `;
+                });
+                $('#mainIdeasList').html(mainIdeasHtml);
+
+                // Important Terms
+                let termsHtml = '';
+                summary.importantTerms.forEach(function(term) {
+                    termsHtml += `<span class="badge bg-primary me-2 mb-2">${term}</span>`;
+                });
+                $('#importantTerms').html(termsHtml);
+
+                // Detailed Summary
+                $('#detailedSummary').html(summary.detailedSummary.replace(/\n/g, '<br/>'));
+
+                // Study Questions
+                let questionsHtml = '';
+                summary.suggestedStudyQuestions.forEach(function(q, index) {
+                    questionsHtml += `
+                        <div class="card mb-2">
+                            <div class="card-body">
+                                <h6 class="card-title">
+                                    <i class="bi bi-question-circle text-info"></i> Câu ${index + 1}: ${q.question}
+                                </h6>
+                                <small class="text-muted">
+                                    <i class="bi bi-info-circle"></i> ${q.purpose}
+                                </small>
+                            </div>
+                        </div>
+                    `;
+                });
+                $('#studyQuestions').html(questionsHtml);
+
+                // Conclusion
+                $('#conclusion').text(summary.conclusion);
+            }
+        });
+    </script>
+}

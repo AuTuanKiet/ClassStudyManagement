@@ -22,6 +22,7 @@ namespace ClassStudyManagement.Data
         public DbSet<NotificationComment> NotificationComments { get; set; }
         public DbSet<LearningMaterial> LearningMaterials { get; set; }
         public DbSet<ChatHistory> ChatHistories { get; set; }
+        public DbSet<DeadlineAlert> DeadlineAlerts { get; set; }
 
         // Views
         public DbSet<StudentDeadline> StudentDeadlines { get; set; }
@@ -158,6 +159,19 @@ namespace ClassStudyManagement.Data
                 .WithMany()
                 .HasForeignKey(ch => ch.SubjectID)
                 .OnDelete(DeleteBehavior.SetNull);
+
+            // Cấu hình relationship cho DeadlineAlert
+            modelBuilder.Entity<DeadlineAlert>()
+                .HasOne(da => da.User)
+                .WithMany()
+                .HasForeignKey(da => da.UserID)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<DeadlineAlert>()
+                .HasOne(da => da.Assignment)
+                .WithMany()
+                .HasForeignKey(da => da.AssignmentID)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

@@ -421,10 +421,10 @@ Lưu ý:
             try
             {
                 var messages = new List<ChatMessage>
-        {
-            new SystemChatMessage(systemPrompt),
-            new UserChatMessage(userPrompt)
-        };
+                {
+                    new SystemChatMessage(systemPrompt),
+                    new UserChatMessage(userPrompt)
+                };
 
                 var completionOptions = new ChatCompletionOptions
                 {
@@ -599,5 +599,597 @@ Hãy trả lời câu hỏi một cách chi tiết, dễ hiểu và hữu ích. 
                 };
             }
         }
+
+        public async Task<DocumentSummary> SummarizeDocumentAsync(string documentTitle, string documentContent, string summaryLevel = "medium")
+        {
+            var levelDescription = summaryLevel.ToLower() switch
+            {
+                "brief" => "rất ngắn gọn (1-2 đoạn)",
+                "medium" => "trung bình (3-5 điểm chính)",
+                "detailed" => "chi tiết (đầy đủ các khía cạnh)",
+                _ => "trung bình"
+            };
+
+            var systemPrompt = @"Bạn là một chuyên gia tóm tắt tài liệu học thuật. Nhiệm vụ của bạn là phân tích và tóm tắt tài liệu một cách hiệu quả, giúp học sinh nắm bắt nội dung chính nhanh chóng.
+
+Hãy trả lời trong format JSON (chỉ JSON, không text khác):
+{
+  ""title"": ""Tiêu đề tóm tắt"",
+  ""shortSummary"": ""Tóm tắt ngắn gọn trong 2-3 câu"",
+  ""keyPoints"": [
+    {
+      ""title"": ""Điểm chính 1"",
+      ""content"": ""Giải thích chi tiết"",
+      ""importance"": ""High/Medium/Low""
+    }
+  ],
+  ""mainIdeas"": [""Ý chính 1"", ""Ý chính 2""],
+  ""importantTerms"": [""Thuật ngữ 1"", ""Thuật ngữ 2""],
+  ""detailedSummary"": ""Tóm tắt chi tiết đầy đủ"",
+  ""suggestedStudyQuestions"": [
+    {
+      ""question"": ""Câu hỏi tự kiểm tra"",
+      ""purpose"": ""Mục đích câu hỏi""
+    }
+  ],
+  ""conclusion"": ""Kết luận tổng quan"",
+  ""estimatedReadingMinutes"": số_phút_đọc_gốc
+}
+
+Nguyên tắc tóm tắt:
+1. **Chính xác**: Không bóp méo nội dung gốc
+2. **Rõ ràng**: Dùng ngôn ngữ dễ hiểu
+3. **Có cấu trúc**: Sắp xếp logic, mạch lạc
+4. **Nổi bật trọng tâm**: Phân biệt ý chính và phụ
+5. **Hữu ích**: Giúp học sinh học tập hiệu quả
+
+Lưu ý:
+- Giữ nguyên thuật ngữ quan trọng
+- Đánh dấu mức độ quan trọng của từng điểm
+- Đề xuất câu hỏi để tự kiểm tra hiểu bài
+- Ước tính thời gian đọc tài liệu gốc (từ 200-250 từ/phút)
+
+";
+
+            var userPrompt = $@"Hãy tóm tắt tài liệu sau:
+
+**TIÊU ĐỀ**: {documentTitle}
+
+**NỘI DUNG TÀI LIỆU**:
+{documentContent}
+
+**MỨC ĐỘ TÓM TẮT**: {levelDescription}
+
+Yêu cầu:
+- Đọc và phân tích toàn bộ nội dung
+- Xác định ý chính và ý phụ
+- Tóm tắt theo mức độ yêu cầu
+- Liệt kê các thuật ngữ quan trọng
+- Đề xuất 3-5 câu hỏi tự kiểm tra
+- Ước tính thời gian đọc tài liệu gốc (từ 200-250 từ/phút)
+
+Lưu ý: Tóm tắt phải giúp học sinh hiểu nhanh nội dung chính và biết cần tập trung vào phần nào.";
+
+            try
+            {
+                var messages = new List<ChatMessage>
+        {
+            new SystemChatMessage(systemPrompt),
+            new UserChatMessage(userPrompt)
+        };
+
+                var completionOptions = new ChatCompletionOptions
+                {
+                    MaxOutputTokenCount = 3000, // Tăng lên để tóm tắt chi tiết
+                    Temperature = 0.5f // Medium temperature for balanced creativity
+                };
+
+                var completion = await _chatClient.CompleteChatAsync(messages, completionOptions);
+                var responseContent = completion.Value.Content[0].Text;
+
+                // Parse JSON response
+                var result = JsonSerializer.Deserialize<DocumentSummary>(
+                    responseContent,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                );
+
+                if (result != null)
+                {
+                    return result;
+                }
+
+                throw new Exception("Không thể parse kết quả từ AI");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"OpenAI API Error: {ex.Message}");
+
+                // Fallback response
+                return new DocumentSummary
+                {
+                    Title = documentTitle,
+                    ShortSummary = "⚠️ Không thể kết nối với AI để tóm tắt tự động. Vui lòng đọc tài liệu gốc.",
+                    KeyPoints = new List<KeyPoint>
+            {
+                new KeyPoint
+                {
+                    Title = "Lỗi hệ thống",
+                    Content = "Hệ thống AI tạm thời không khả dụng. Vui lòng thử lại sau hoặc đọc tài liệu gốc.",
+                    Importance = "High"
+                }
+            },
+                    MainIdeas = new List<string> { "Không thể tóm tắt tự động" },
+                    ImportantTerms = new List<string>(),
+                    DetailedSummary = "Vui lòng đọc tài liệu gốc để nắm bắt nội dung đầy đủ.",
+                    SuggestedStudyQuestions = new List<StudyQuestion>(),
+                    Conclusion = "Hệ thống AI đang gặp sự cố.",
+                    EstimatedReadingMinutes = 0
+                };
+            }
+        }
+
+        public async Task<LearningPath> GenerateLearningPathAsync(StudentProfile profile)
+        {
+            var systemPrompt = @"Bạn là một chuyên gia tư vấn học tập có kinh nghiệm. Nhiệm vụ của bạn là tạo lộ trình học tập cá nhân hóa cho học sinh dựa trên thông tin của họ.
+
+Hãy trả lời trong format JSON (chỉ JSON, không text khác):
+{
+  ""title"": ""Tiêu đề lộ trình"",
+  ""overview"": ""Tổng quan về lộ trình"",
+  ""phases"": [
+    {
+      ""phaseName"": ""Giai đoạn 1"",
+      ""description"": ""Mô tả giai đoạn"",
+      ""durationWeeks"": số_tuần,
+      ""goals"": [
+        {
+          ""goal"": ""Mục tiêu"",
+          ""measurable"": ""Cách đo lường"",
+          ""priority"": ""High/Medium/Low""
+        }
+      ],
+      ""activities"": [
+        {
+          ""activity"": ""Hoạt động học tập"",
+          ""estimatedHours"": số_giờ,
+          ""type"": ""Reading/Practice/Video/Discussion"",
+          ""difficulty"": ""Easy/Medium/Hard""
+        }
+      ],
+      ""focusArea"": ""Lĩnh vực trọng tâm""
+    }
+  ],
+  ""keyRecommendations"": [""Khuyến nghị 1"", ""Khuyến nghị 2""],
+  ""recommendedResources"": {
+    ""SubjectName"": [
+      {
+        ""title"": ""Tên tài liệu"",
+        ""type"": ""Video/Book/Website/Practice"",
+        ""description"": ""Mô tả ngắn"",
+        ""link"": ""URL hoặc gợi ý tìm kiếm""
+      }
+    ]
+  },
+  ""milestones"": [
+    {
+      ""title"": ""Cột mốc"",
+      ""week"": tuần_số,
+      ""description"": ""Mô tả"",
+      ""successCriteria"": [""Tiêu chí 1"", ""Tiêu chí 2""]
+    }
+  ],
+  ""motivationalMessage"": ""Lời động viên"",
+  ""estimatedWeeks"": tổng_số_tuần
+}
+
+Nguyên tắc tạo lộ trình:
+1. **Cá nhân hóa**: Dựa trên điểm mạnh/yếu, sở thích, phong cách học
+2. **Thực tế**: Phù hợp với thời gian có sẵn
+3. **Đo lường được**: Mục tiêu rõ ràng, cụ thể
+4. **Từng bước**: Chia nhỏ thành các giai đoạn
+5. **Động viên**: Tích cực, khích lệ
+
+Lưu ý:
+- Ưu tiên cải thiện điểm yếu trước
+- Kết hợp sở thích vào hoạt động học
+- Điều chỉnh theo phong cách học (Visual/Auditory/etc)
+- Đặt mục tiêu SMART (Specific, Measurable, Achievable, Relevant, Time-bound)
+- Tạo động lực bằng cách đặt các cột mốc nhỏ";
+
+            var performanceText = string.Join("\n", profile.SubjectPerformances.Select(sp =>
+                $"- {sp.SubjectName}: Điểm TB {sp.AverageScore}/10, Hoàn thành {sp.CompletedAssignments}/{sp.TotalAssignments} bài ({sp.PerformanceLevel})"));
+
+            var userPrompt = $@"Hãy tạo lộ trình học tập cá nhân cho học sinh với thông tin sau:
+
+**HỌC SINH**: {profile.StudentName}
+
+**KẾT QUẢ HỌC TẬP**:
+{performanceText}
+
+**SỞ THÍCH**: {string.Join(", ", profile.Interests)}
+
+**PHONG CÁCH HỌC**: {profile.LearningStyle}
+
+**MỤC TIÊU**: {profile.Goal}
+
+**THỜI GIAN CÓ SẴN**: {profile.AvailableHoursPerWeek} giờ/tuần
+
+**ĐIỂM YẾU**: {string.Join(", ", profile.WeakAreas)}
+
+**ĐIỂM MẠNH**: {string.Join(", ", profile.StrongAreas)}
+
+Yêu cầu:
+- Phân tích điểm mạnh/yếu để xác định hướng phát triển
+- Tạo lộ trình từ 4-12 tuần (tùy mục tiêu)
+- Chia thành 3-4 giai đoạn rõ ràng
+- Mỗi giai đoạn có 2-4 mục tiêu cụ thể
+- Đề xuất hoạt động phù hợp với phong cách học
+- Cân đối giữa lý thuyết và thực hành
+- Đặt cột mốc đo lường tiến độ
+- Gợi ý tài liệu học tập phù hợp (sách, video, website)
+- Động viên học sinh bằng lời nhắn tích cực
+
+Lưu ý: Lộ trình phải thực tế, khả thi với thời gian và năng lực hiện tại của học sinh.";
+
+            try
+            {
+                var messages = new List<ChatMessage>
+        {
+            new SystemChatMessage(systemPrompt),
+            new UserChatMessage(userPrompt)
+        };
+
+                var completionOptions = new ChatCompletionOptions
+                {
+                    MaxOutputTokenCount = 3000,
+                    Temperature = 0.7f // Balanced for personalization
+                };
+
+                var completion = await _chatClient.CompleteChatAsync(messages, completionOptions);
+                var responseContent = completion.Value.Content[0].Text;
+
+                var result = JsonSerializer.Deserialize<LearningPath>(
+                    responseContent,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                );
+
+                if (result != null)
+                {
+                    return result;
+                }
+
+                throw new Exception("Không thể parse kết quả từ AI");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"OpenAI API Error: {ex.Message}");
+
+                // Fallback response
+                return new LearningPath
+                {
+                    Title = "Lộ trình học tập cá nhân",
+                    Overview = "⚠️ Không thể kết nối với AI. Đây là lộ trình mẫu. Vui lòng thử lại sau.",
+                    Phases = new List<LearningPhase>
+            {
+                new LearningPhase
+                {
+                    PhaseName = "Giai đoạn 1: Củng cố nền tảng",
+                    Description = "Ôn tập và củng cố kiến thức cơ bản",
+                    DurationWeeks = 4,
+                    Goals = new List<LearningGoal>
+                    {
+                        new LearningGoal
+                        {
+                            Goal = "Nắm vững kiến thức cơ bản",
+                            Measurable = "Đạt >70% trong các bài kiểm tra",
+                            Priority = "High"
+                        }
+                    },
+                    Activities = new List<StudyActivity>(),
+                    FocusArea = "Nền tảng"
+                }
+            },
+                    KeyRecommendations = new List<string> { "Vui lòng thử lại sau khi hệ thống AI khả dụng" },
+                    RecommendedResources = new Dictionary<string, List<StudyResource>>(),
+                    Milestones = new List<Milestone>(),
+                    MotivationalMessage = "Hãy kiên trì và học tập đều đặn!",
+                    EstimatedWeeks = 8
+                };
+            }
+        }
+
+        public async Task<LearningPathSuggestion> SuggestLearningPathAsync(
+            string studentName,
+            string subjectName,
+            List<StudentPerformance> performances,
+            string goal = "improve",
+            int durationWeeks = 4)
+        {
+            var goalDescription = goal.ToLower() switch
+            {
+                "improve" => "cải thiện điểm số và nắm vững kiến thức",
+                "master" => "làm chủ hoàn toàn môn học",
+                "catchup" => "bắt kịp chương trình",
+                "advance" => "học nâng cao và vượt trội",
+                _ => "cải thiện kết quả học tập"
+            };
+
+            var performanceText = string.Join("\n", performances.Select(p =>
+                $"- {p.AssignmentTitle} ({p.Topic}): {p.Score}/{p.MaxScore} điểm ({p.Score / p.MaxScore * 100:F1}%) - {p.CompletedDate:dd/MM/yyyy}"));
+
+            var systemPrompt = @"Bạn là một chuyên gia tư vấn giáo dục và học tập cá nhân hóa. Nhiệm vụ của bạn là phân tích kết quả học tập của học sinh và đưa ra lộ trình học tập phù hợp, khả thi và hiệu quả.
+
+Hãy trả lời trong format JSON (chỉ JSON, không text khác):
+{
+  ""title"": ""Tiêu đề lộ trình"",
+  ""overview"": ""Tổng quan về lộ trình học tập"",
+  ""analysis"": {
+    ""averageScore"": điểm_trung_bình,
+    ""currentLevel"": ""Beginner/Intermediate/Advanced"",
+    ""learningStyle"": ""Phong cách học tập phù hợp"",
+    ""topicsMastered"": [""Chủ đề đã nắm vững""],
+    ""topicsNeedImprovement"": [""Chủ đề cần cải thiện""]
+  },
+  ""weeks"": [
+    {
+      ""weekNumber"": 1,
+      ""theme"": ""Chủ đề tuần"",
+      ""goals"": [""Mục tiêu 1"", ""Mục tiêu 2""],
+      ""activities"": [
+        {
+          ""type"": ""Study/Practice/Review/Project"",
+          ""title"": ""Tiêu đề hoạt động"",
+          ""description"": ""Mô tả chi tiết"",
+          ""estimatedMinutes"": phút,
+          ""difficulty"": ""Easy/Medium/Hard""
+        }
+      ],
+      ""assessment"": ""Cách đánh giá tiến độ""
+    }
+  ],
+  ""strengthAreas"": [""Điểm mạnh 1""],
+  ""improvementAreas"": [""Cần cải thiện 1""],
+  ""milestones"": [
+    {
+      ""title"": ""Cột mốc quan trọng"",
+      ""weekNumber"": số_tuần,
+      ""description"": ""Mô tả"",
+      ""successCriteria"": ""Tiêu chí hoàn thành""
+    }
+  ],
+  ""recommendedResources"": [""Tài liệu/Video/Website gợi ý""],
+  ""motivation"": ""Lời động viên và khích lệ""
+}
+
+Nguyên tắc thiết kế lộ trình:
+1. **Phân tích chính xác**: Dựa trên kết quả thực tế
+2. **Cá nhân hóa**: Phù hợp với năng lực và mục tiêu
+3. **Từng bước**: Tăng dần độ khó, không quá áp lực
+4. **Thực tế**: Thời gian học hợp lý (1-2 giờ/ngày)
+5. **Động viên**: Khích lệ tinh thần, tạo động lực
+
+Lưu ý:
+- Ưu tiên chủ đề yếu nhưng không bỏ qua điểm mạnh
+- Đa dạng hoạt động: Lý thuyết + Thực hành + Ôn tập
+- Milestone giúp tracking tiến độ
+- Khuyến khích tự học và tư duy";
+
+            var userPrompt = $@"Hãy tạo lộ trình học tập cá nhân cho học sinh:
+
+**HỌC SINH**: {studentName}
+**MÔN HỌC**: {subjectName}
+**MỤC TIÊU**: {goalDescription}
+**THỜI GIAN**: {durationWeeks} tuần
+
+**KẾT QUẢ HỌC TẬP GẦN ĐÂY**:
+{performanceText}
+
+Yêu cầu:
+- Phân tích kết quả học tập chi tiết
+- Xác định điểm mạnh và yếu
+- Thiết kế lộ trình {durationWeeks} tuần phù hợp
+- Mỗi tuần có chủ đề rõ ràng và hoạt động cụ thể
+- Ước tính thời gian học hợp lý
+- Đặt milestone để theo dõi tiến độ
+- Động viên và tạo động lực học tập
+
+Lưu ý: Lộ trình phải thực tế, khả thi và giúp học sinh đạt mục tiêu.";
+
+            try
+            {
+                var messages = new List<ChatMessage>
+        {
+            new SystemChatMessage(systemPrompt),
+            new UserChatMessage(userPrompt)
+        };
+
+                var completionOptions = new ChatCompletionOptions
+                {
+                    MaxOutputTokenCount = 3500,
+                    Temperature = 0.7f
+                };
+
+                var completion = await _chatClient.CompleteChatAsync(messages, completionOptions);
+                var responseContent = completion.Value.Content[0].Text;
+
+                var result = JsonSerializer.Deserialize<LearningPathSuggestion>(
+                    responseContent,
+                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                );
+
+                if (result != null)
+                {
+                    return result;
+                }
+
+                throw new Exception("Không thể parse kết quả từ AI");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"OpenAI API Error: {ex.Message}");
+
+                // Fallback response
+                return new LearningPathSuggestion
+                {
+                    Title = $"Lộ trình học tập {subjectName} - {durationWeeks} tuần",
+                    Overview = "⚠️ Không thể kết nối với AI để tạo lộ trình tự động. Vui lòng liên hệ giáo viên để được tư vấn.",
+                    Analysis = new StudentAnalysis
+                    {
+                        AverageScore = performances.Any() ? performances.Average(p => p.Score / p.MaxScore * 100) : 0,
+                        CurrentLevel = "Unknown",
+                        LearningStyle = "Cần đánh giá",
+                        TopicsMastered = new List<string>(),
+                        TopicsNeedImprovement = new List<string>()
+                    },
+                    Weeks = new List<LearningWeek>(),
+                    StrengthAreas = new List<string> { "Cần phân tích thêm" },
+                    ImprovementAreas = new List<string> { "Cần phân tích thêm" },
+                    Milestones = new List<Milestone>(),
+                    RecommendedResources = new List<string>(),
+                    Motivation = "Hãy liên hệ giáo viên để được hỗ trợ tạo lộ trình học tập phù hợp."
+                };
+            }
+        }
+
+        public async Task<DeadlineAlertSuggestion> AnalyzeDeadlinesAsync(
+    string studentName,
+    List<DeadlineInfo> upcomingDeadlines,
+    StudentWorkload workload)
+{
+    var deadlinesText = string.Join("\n", upcomingDeadlines.Select(d =>
+        $"- {d.Title} ({d.Subject} - {d.ClassName}): Hạn {d.DueDate:dd/MM HH:mm} ({(d.DueDate - DateTime.Now).TotalHours:F1} giờ nữa), Độ khó: {d.Difficulty}, Đã nộp: {(d.IsSubmitted ? "Có" : "Chưa")}"));
+
+    var systemPrompt = @"Bạn là một AI assistant chuyên về quản lý thời gian và học tập. Nhiệm vụ của bạn là phân tích danh sách deadline của học sinh và đưa ra cảnh báo, ưu tiên, và lời khuyên phù hợp.
+
+Hãy trả lời trong format JSON (chỉ JSON, không text khác):
+{
+  ""overallStatus"": ""Critical/Busy/Manageable/Light"",
+  ""alertMessage"": ""Thông điệp cảnh báo tổng quan"",
+  ""prioritizedDeadlines"": [
+    {
+      ""assignmentID"": id,
+      ""title"": ""Tên bài tập"",
+      ""subject"": ""Môn học"",
+      ""dueDate"": ""datetime"",
+      ""priority"": ""Critical/High/Medium/Low"",
+      ""reason"": ""Lý do ưu tiên"",
+      ""suggestedAction"": ""Hành động gợi ý"",
+      ""estimatedHoursNeeded"": giờ_cần_thiết
+    }
+  ],
+  ""recommendations"": [""Khuyến nghị 1"", ""Khuyến nghị 2""],
+  ""timeManagementAdvice"": ""Lời khuyên quản lý thời gian"",
+  ""needImmediateAction"": true/false
+}
+
+Tiêu chí đánh giá mức độ:
+1. **Critical**: Có deadline trong 24h hoặc nhiều deadline trùng nhau
+2. **Busy**: 3+ deadline trong tuần này
+3. **Manageable**: 1-2 deadline, còn nhiều thời gian
+4. **Light**: Ít deadline, thời gian rộng rãi
+
+Nguyên tắc ưu tiên:
+- Deadline càng gần → Priority càng cao
+- Điểm số cao → Quan trọng hơn
+- Độ khó cao → Cần làm sớm hơn
+- Chưa nộp → Ưu tiên hơn đã nộp
+
+Lưu ý:
+- Đưa ra lời khuyên thực tế, khả thi
+- Động viên tinh thần học sinh
+- Gợi ý phân bổ thời gian hợp lý
+- Cảnh báo rõ ràng nếu nguy cơ trễ hạn";
+
+    var userPrompt = $@"Hãy phân tích deadline cho học sinh:
+
+**HỌC SINH**: {studentName}
+
+**DEADLINE SẮP TỚI**:
+{deadlinesText}
+
+**TÌNH TRẠNG HỌC TẬP**:
+- Tổng bài chưa nộp: {workload.TotalPendingAssignments}
+- Deadline ngày mai: {workload.AssignmentsDueTomorrow}
+- Deadline tuần này: {workload.AssignmentsDueThisWeek}
+- Điểm TB: {workload.AverageScore:F1}
+- Nộp muộn liên tiếp: {workload.ConsecutiveLateSubmissions} lần
+
+Yêu cầu:
+- Đánh giá mức độ khẩn cấp tổng thể
+- Sắp xếp ưu tiên deadline theo độ quan trọng
+- Ước tính thời gian cần thiết cho mỗi bài
+- Đưa ra khuyến nghị cụ thể
+- Lời khuyên quản lý thời gian
+- Xác định có cần hành động ngay không
+
+Lưu ý: Phân tích phải thực tế, giúp học sinh tránh stress và quản lý thời gian hiệu quả.";
+
+    try
+    {
+        var messages = new List<ChatMessage>
+        {
+            new SystemChatMessage(systemPrompt),
+            new UserChatMessage(userPrompt)
+        };
+
+        var completionOptions = new ChatCompletionOptions
+        {
+            MaxOutputTokenCount = 2000,
+            Temperature = 0.5f
+        };
+
+        var completion = await _chatClient.CompleteChatAsync(messages, completionOptions);
+        var responseContent = completion.Value.Content[0].Text;
+
+        var result = JsonSerializer.Deserialize<DeadlineAlertSuggestion>(
+            responseContent,
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+        );
+
+        if (result != null)
+        {
+            return result;
+        }
+
+        throw new Exception("Không thể parse kết quả từ AI");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"OpenAI API Error: {ex.Message}");
+
+        // Fallback: Simple rule-based alert
+        var criticalCount = upcomingDeadlines.Count(d => (d.DueDate - DateTime.Now).TotalHours <= 24);
+        var status = criticalCount > 0 ? "Critical" : 
+                    workload.AssignmentsDueThisWeek >= 3 ? "Busy" : 
+                    "Manageable";
+
+        return new DeadlineAlertSuggestion
+        {
+            OverallStatus = status,
+            AlertMessage = "⚠️ Không thể kết nối AI. Đây là cảnh báo cơ bản dựa trên quy tắc.",
+            PrioritizedDeadlines = upcomingDeadlines
+                .OrderBy(d => d.DueDate)
+                .Select(d => new PrioritizedDeadline
+                {
+                    AssignmentID = d.AssignmentID,
+                    Title = d.Title,
+                    Subject = d.Subject,
+                    DueDate = d.DueDate,
+                    Priority = (d.DueDate - DateTime.Now).TotalHours <= 24 ? "Critical" : "Medium",
+                    Reason = "Sắp xếp theo thời gian",
+                    SuggestedAction = "Hoàn thành ngay",
+                    EstimatedHoursNeeded = 2
+                })
+                .ToList(),
+            Recommendations = new List<string>
+            {
+                "Ưu tiên deadline gần nhất",
+                "Phân chia thời gian hợp lý"
+            },
+            TimeManagementAdvice = "Vui lòng liên hệ giáo viên nếu cần hỗ trợ.",
+            NeedImmediateAction = criticalCount > 0
+        };
+    }
+}
     }
 }

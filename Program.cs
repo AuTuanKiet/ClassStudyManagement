@@ -36,8 +36,7 @@ builder.Services.AddScoped<MockAIService>();
 builder.Services.AddScoped<HybridAIService>(sp =>
 {
     var configuration = sp.GetRequiredService<IConfiguration>();
-    var logger = sp.GetRequiredService<ILogger<HybridAIService>>();
-    return new HybridAIService(configuration, logger);
+    return new HybridAIService(configuration);
 });
 
 // Wrap HybridAIService với MonitoredAIService

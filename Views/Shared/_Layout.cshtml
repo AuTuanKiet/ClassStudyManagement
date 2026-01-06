@@ -258,6 +258,32 @@
                     <a class="nav-link" asp-controller="Assignment" asp-action="Index" asp-route-status="graded">
                         <i class="bi bi-star"></i> Đã chấm điểm
                     </a>
+
+                    <!-- Thêm mục lộ trình cá nhân cho học sinh -->
+                    <li class="nav-item">
+                        <a class="nav-link" asp-area="" asp-controller="LearningPath" asp-action="Index">
+                            <i class="bi bi-map"></i> Lộ Trình Cá Nhân
+                        </a>
+                    </li>
+
+                    <!-- Cảnh Báo Deadline -->
+                    <li class="nav-item">
+                        <a class="nav-link" asp-area="" asp-controller="DeadlineAlert" asp-action="Index">
+                            <i class="bi bi-bell"></i> Cảnh Báo Deadline
+                            @{
+                                var alertCount = 0;
+                                if (Context.Session.GetInt32("UserID") != null)
+                                {
+                                    // Có thể inject service để lấy số lượng
+                                    // Hoặc dùng ViewComponent
+                                }
+                                if (alertCount > 0)
+                                {
+                                    <span class="badge bg-danger ms-1">@alertCount</span>
+                                }
+                            }
+                        </a>
+                    </li>
                 }
 
                 <!-- Thông báo -->
