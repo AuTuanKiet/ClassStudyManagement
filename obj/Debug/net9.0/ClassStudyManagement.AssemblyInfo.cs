@@ -15,7 +15,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ClassStudyManagement")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+dcdfca7a0cd9b41f384889358ffda7866f296aab")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+7c8d76f4bb86c3e2f8ed4be9e172e6bdfc942b0b")]
 [assembly: System.Reflection.AssemblyProductAttribute("ClassStudyManagement")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ClassStudyManagement")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

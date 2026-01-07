@@ -35,7 +35,6 @@ namespace ClassStudyManagement.Controllers
             viewModel.Classes = _db.Classes
                 .Include(c => c.Teacher)
                 .Include(c => c.Members)
-                .Include(c => c.Students)
                 .Where(c => c.TeacherID == userId || _db.ClassMembers.Any(m => m.UserID == userId && m.ClassID == c.ID))
                 .ToList();
 
@@ -53,9 +52,6 @@ namespace ClassStudyManagement.Controllers
 
         private void LoadTeacherDashboard(DashboardViewModel viewModel, int teacherId)
         {
-            // Tổng số học sinh
-            viewModel.TotalStudents = viewModel.Classes.Sum(c => c.Students?.Count ?? 0);
-
             // Bài tập đang mở
             viewModel.OpenAssignments = _db.Assignments
                 .Count(a => a.TeacherID == teacherId && a.DueDate > DateTime.Now);
@@ -108,16 +104,23 @@ namespace ClassStudyManagement.Controllers
                 { "Tổng bài nộp", _db.Submissions.Include(s => s.Assignment).Count(s => s.Assignment.TeacherID == teacherId) }
             };
 
-            // Thống kê số học sinh theo lớp
-            viewModel.ClassStudentCounts = viewModel.Classes
-                .ToDictionary(c => c.ClassName, c => c.Students?.Count ?? 0);
-
             // Thống kê số bài tập theo môn
             viewModel.SubjectAssignmentCounts = _db.Assignments
                 .Include(a => a.Subject)
                 .Where(a => a.TeacherID == teacherId)
                 .GroupBy(a => a.Subject.SubjectName)
                 .ToDictionary(g => g.Key, g => g.Count());
+
+            // Thống kê số học sinh theo lớp
+            viewModel.ClassStudentCounts = viewModel.Classes
+                .Where(c => c.TeacherID == teacherId)
+                .ToDictionary(
+                    c => c.ClassName,
+                    c => c.Members?.Count ?? 0
+                );
+
+            // Tổng số học sinh
+            viewModel.TotalStudents = viewModel.ClassStudentCounts.Values.Sum();
 
             // Thông báo gần đây
             viewModel.RecentNotifications = _db.Notifications
@@ -137,17 +140,16 @@ namespace ClassStudyManagement.Controllers
                 .Select(cm => cm.ClassID)
                 .ToList();
 
-            // Deadline sắp tới (từ View)
+            // Deadline sắp tới (từ View) - SỬA LẠI QUERY
             viewModel.UpcomingDeadlines = _db.StudentDeadlines
-                .FromSqlRaw("SELECT * FROM VW_StudentDeadlines WHERE ID = {0}", studentId)
-                .Where(sd => sd.DueDate > DateTime.Now)
+                .Where(sd => sd.StudentID == studentId && sd.DueDate > DateTime.Now)
                 .OrderBy(sd => sd.DueDate)
                 .Take(10)
                 .ToList();
 
-            // Trạng thái bài tập (từ View)
+            // Trạng thái bài tập (từ View) - SỬA LẠI QUERY
             viewModel.AssignmentStatusList = _db.StudentAssignmentStatuses
-                .FromSqlRaw("SELECT * FROM VW_StudentAssignmentStatus WHERE StudentID = {0}", studentId)
+                .Where(sas => sas.StudentID == studentId)
                 .OrderByDescending(sas => sas.SubmittedAt)
                 .Take(10)
                 .ToList();

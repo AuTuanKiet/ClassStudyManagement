@@ -11,11 +11,19 @@ namespace ClassStudyManagement.Models
         [Key]
         public int AssignmentID { get; set; }
 
-        public string Title { get; set; }
+        public string AssignmentTitle { get; set; }
 
-        public DateTime SubmittedAt { get; set; }
+        public DateTime DueDate { get; set; }
+
+        public DateTime? SubmittedAt { get; set; }
 
         public double? Score { get; set; }
+
+        public string? Feedback { get; set; }
+
+        public string Status { get; set; }
+
+        public int ClassID { get; set; }
 
         // Computed properties
         [NotMapped]

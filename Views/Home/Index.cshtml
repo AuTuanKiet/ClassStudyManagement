@@ -332,13 +332,22 @@
                                         {
                                             <tr>
                                                 <td>
-                                                    <strong>@status.Title</strong>
+                                                    <strong>@status.AssignmentTitle</strong>
                                                 </td>
                                                 <td class="text-center">
-                                                    <small class="text-muted">
-                                                        <i class="bi bi-calendar-check"></i>
-                                                        @status.SubmittedAt.ToString("dd/MM/yyyy HH:mm")
-                                                    </small>
+                                                    @if (status.SubmittedAt.HasValue)
+                                                    {
+                                                        <small class="text-muted">
+                                                            <i class="bi bi-calendar-check"></i>
+                                                            @status.SubmittedAt.Value.ToString("dd/MM/yyyy HH:mm")
+                                                        </small>
+                                                    }
+                                                    else
+                                                    {
+                                                        <small class="text-muted">
+                                                            <i class="bi bi-dash"></i> Chưa nộp
+                                                        </small>
+                                                    }
                                                 </td>
                                                 <td class="text-center">
                                                     @if (status.IsGraded)
@@ -844,11 +853,6 @@
                                             <i class="bi bi-key"></i> Mã lớp: <strong class="text-primary">@classroom.ClassCode</strong>
                                         </small>
                                     </p>
-                                    <p class="mb-2">
-                                        <small class="text-muted">
-                                            <i class="bi bi-people"></i> @(classroom.Students?.Count ?? 0) học sinh
-                                        </small>
-                                    </p>
                                 </div>
                                 <div class="card-footer bg-light">
                                     <a asp-controller="Class" asp-action="Details" asp-route-id="@classroom.ID" 
@@ -914,7 +918,7 @@
             new Chart(ctxPerformance, {
                 type: 'bar',
                 data: {
-                    labels: [@Html.Raw(string.Join(",", Model.PerformanceDistribution.Keys.Select(k => $"'{k}'"))),
+                    labels: [@Html.Raw(string.Join(",", Model.PerformanceDistribution.Keys.Select(k => $"'{k}'")))],
                     datasets: [{
                         label: 'Số bài tập',
                         data: [@Html.Raw(string.Join(",", Model.PerformanceDistribution.Values))],
@@ -1033,7 +1037,7 @@
             new Chart(ctxSubject, {
                 type: 'bar',
                 data: {
-                    labels: [@Html.Raw(string.Join(",", Model.SubjectAssignmentCounts.Keys.Select(k => $"'{k}'"))),
+                    labels: [@Html.Raw(string.Join(",", Model.SubjectAssignmentCounts.Keys.Select(k => $"'{k}'")))],
                     datasets: [{
                         label: 'Số bài tập',
                         data: [@Html.Raw(string.Join(",", Model.SubjectAssignmentCounts.Values))],

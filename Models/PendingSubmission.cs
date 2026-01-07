@@ -13,19 +13,19 @@ namespace ClassStudyManagement.Models
 
         public string AssignmentTitle { get; set; }
 
+        public DateTime DueDate { get; set; }
+
         public int TotalSubmissions { get; set; }
+
+        public int GradedCount { get; set; }
 
         public int Ungraded { get; set; }
 
+        public int GradedPercentage { get; set; }
+
+        public int ClassID { get; set; }
+
         // Computed properties
-        [NotMapped]
-        public int GradedCount => TotalSubmissions - Ungraded;
-
-        [NotMapped]
-        public double GradedPercentage => TotalSubmissions > 0
-            ? Math.Round((double)GradedCount / TotalSubmissions * 100, 2)
-            : 0;
-
         [NotMapped]
         public string StatusClass
         {

@@ -6,8 +6,7 @@ namespace ClassStudyManagement.Models
     [Table("VW_StudentDeadlines")]
     public class StudentDeadline
     {
-        [Key]
-        public int ID { get; set; }
+        public int StudentID { get; set; }
 
         public int AssignmentID { get; set; }
 
