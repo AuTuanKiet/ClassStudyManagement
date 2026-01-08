@@ -94,14 +94,27 @@ namespace ClassStudyManagement.Controllers
         [HttpPost]
         public IActionResult ForgotPassword(string email)
         {
-            // Tạm thời chưa xử lý (Sprint sau mới kết nối DB)
+            // Kiểm tra email có rỗng không
             if (string.IsNullOrEmpty(email))
             {
                 ViewBag.Error = "Vui lòng nhập email.";
                 return View();
             }
-            // Sau này sẽ gửi email đặt lại mật khẩu
-            ViewBag.Message = "Liên kết đặt lại mật khẩu đã được gửi đến email của bạn.";
+
+            // Kiểm tra email có tồn tại trong database không
+            var user = _db.Users.FirstOrDefault(u => u.Email == email);
+
+            if (user == null)
+            {
+                ViewBag.Error = "Email không tồn tại trong hệ thống.";
+                return View();
+            }
+
+            // TODO: Sau này sẽ gửi email đặt lại mật khẩu qua SMTP
+            // Hiện tại chỉ hiển thị thông báo thành công
+            ViewBag.Success = $"Liên kết đặt lại mật khẩu đã được gửi đến email: {email}";
+            ViewBag.UserName = user.FullName;
+
             return View();
         }
 
