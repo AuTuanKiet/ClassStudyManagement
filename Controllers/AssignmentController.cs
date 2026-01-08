@@ -1054,5 +1054,37 @@ namespace ClassStudyManagement.Controllers
                 });
             }
         }
+
+        // GET: Get Classes By Subject - API endpoint cho dropdown
+        [HttpGet]
+        public IActionResult GetClassesBySubject(int subjectId)
+        {
+            int? userId = HttpContext.Session.GetInt32("UserID");
+            string? role = HttpContext.Session.GetString("Role");
+
+            if (userId == null)
+            {
+                return Json(new { success = false, message = "Vui lòng đăng nhập!" });
+            }
+
+            if (role != "Teacher")
+            {
+                return Json(new { success = false, message = "Chỉ giáo viên mới có thể sử dụng tính năng này!" });
+            }
+
+            // Lấy danh sách lớp đã được gán môn học này và thuộc về teacher
+            var classes = _db.ClassSubjects
+                .Where(cs => cs.SubjectID == subjectId)
+                .Include(cs => cs.Class)
+                .Where(cs => cs.Class.TeacherID == userId.Value)
+                .Select(cs => new
+                {
+                    id = cs.ClassID,
+                    name = cs.Class.ClassName
+                })
+                .ToList();
+
+            return Json(new { success = true, classes = classes });
+        }
     }
 }

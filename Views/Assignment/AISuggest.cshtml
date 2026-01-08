@@ -37,9 +37,12 @@
                             <label for="classId" class="form-label">
                                 Chọn lớp <span class="text-danger">*</span>
                             </label>
-                            <select id="classId" class="form-select" required>
+                            <select id="classId" class="form-select" required disabled>
                                 <option value="">-- Chọn lớp --</option>
                             </select>
+                            <small class="text-muted d-none" id="noClassMessage">
+                                <i class="bi bi-info-circle"></i> Chưa có lớp nào được gán môn học này
+                            </small>
                         </div>
 
                         <button type="submit" class="btn btn-primary w-100" id="getSuggestionsBtn">
@@ -71,23 +74,36 @@
             // Load classes when subject is selected
             $('#subjectId').change(function() {
                 var subjectId = $(this).val();
+                $('#classId').html('<option value="">-- Chọn lớp --</option>');
+                $('#classId').prop('disabled', true);
+                $('#noClassMessage').addClass('d-none');
+
                 if (subjectId) {
-                    $.get('@Url.Action("Index", "Class")', function(data) {
-                        // This is a simple implementation. You may need to adjust based on your API
-                        $('#classId').prop('disabled', false);
+                    // Gọi API để lấy danh sách lớp theo môn học
+                    $.get('@Url.Action("GetClassesBySubject", "Assignment")', { subjectId: subjectId }, function(response) {
+                        if (response.success && response.classes && response.classes.length > 0) {
+                            var options = '<option value="">-- Chọn lớp --</option>';
+                            response.classes.forEach(function(cls) {
+                                options += '<option value="' + cls.id + '">' + cls.name + '</option>';
+                            });
+                            $('#classId').html(options);
+                            $('#classId').prop('disabled', false);
+                        } else {
+                            $('#classId').html('<option value="">-- Không có lớp nào --</option>');
+                            $('#noClassMessage').removeClass('d-none');
+                        }
+                    }).fail(function() {
+                        alert('Lỗi khi tải danh sách lớp!');
                     });
-                } else {
-                    $('#classId').prop('disabled', true);
-                    $('#classId').html('<option value="">-- Chọn lớp --</option>');
                 }
             });
 
             $('#aiSuggestForm').submit(function(e) {
                 e.preventDefault();
-                
+
                 var subjectId = $('#subjectId').val();
                 var classId = $('#classId').val();
-                
+
                 if (!subjectId || !classId) {
                     alert('Vui lòng chọn môn học và lớp!');
                     return;
@@ -123,11 +139,11 @@
 
             function displaySuggestions(suggestions, subjectId, classId) {
                 var html = '<h4 class="mb-4"><i class="bi bi-lightbulb-fill text-warning"></i> Gợi ý từ AI</h4>';
-                
+
                 suggestions.forEach(function(suggestion, index) {
-                    var difficultyColor = suggestion.difficulty === 'Easy' ? 'success' : 
+                    var difficultyColor = suggestion.difficulty === 'Easy' ? 'success' :
                                          suggestion.difficulty === 'Medium' ? 'warning' : 'danger';
-                    var difficultyText = suggestion.difficulty === 'Easy' ? 'Dễ' : 
+                    var difficultyText = suggestion.difficulty === 'Easy' ? 'Dễ' :
                                         suggestion.difficulty === 'Medium' ? 'Trung bình' : 'Khó';
 
                     html += '<div class="card shadow-sm mb-3">';
@@ -141,10 +157,10 @@
                     html += '<small class="text-muted">';
                     html += '<i class="bi bi-calendar"></i> Thời gian đề xuất: ' + suggestion.estimatedDays + ' ngày';
                     html += '</small>';
-                    html += '<button class="btn btn-primary btn-sm" onclick="createFromSuggestion(' + 
-                            subjectId + ', ' + classId + ', \'' + 
-                            suggestion.title.replace(/'/g, "\\'") + '\', \'' + 
-                            suggestion.description.replace(/'/g, "\\'") + '\', ' + 
+                    html += '<button class="btn btn-primary btn-sm" onclick="createFromSuggestion(' +
+                            subjectId + ', ' + classId + ', \'' +
+                            suggestion.title.replace(/'/g, "\\'") + '\', \'' +
+                            suggestion.description.replace(/'/g, "\\'") + '\', ' +
                             suggestion.estimatedDays + ')">';
                     html += '<i class="bi bi-plus-circle"></i> Tạo bài tập';
                     html += '</button>';

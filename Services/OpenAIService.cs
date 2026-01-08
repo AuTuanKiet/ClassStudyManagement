@@ -10,6 +10,7 @@ namespace ClassStudyManagement.Services
         private readonly string _model;
         private readonly int _maxTokens;
         private readonly float _temperature;
+        private readonly string _apiKey;
 
         public OpenAIService(IConfiguration configuration)
         {
@@ -17,6 +18,8 @@ namespace ClassStudyManagement.Services
             _model = configuration["OpenAI:Model"] ?? "gpt-4o-mini";
             _maxTokens = int.Parse(configuration["OpenAI:MaxTokens"] ?? "2000");
             _temperature = float.Parse(configuration["OpenAI:Temperature"] ?? "0.7");
+
+            _apiKey = apiKey;
 
             if (string.IsNullOrEmpty(apiKey))
             {
@@ -171,7 +174,7 @@ Yêu cầu:
 - Đa dạng về độ khó và hình thức
 - Sử dụng tiếng Việt chuẩn, dễ hiểu";
 
-            var userPrompt = $@"Hãy gợi ý {count} bài tập cho môn học: {subjectName}
+    var userPrompt = $@"Hãy gợi ý {count} bài tập cho môn học: {subjectName}
 {(!string.IsNullOrEmpty(subjectDescription) ? $"Mô tả môn học: {subjectDescription}" : "")}
 
 Các bài tập cần:
@@ -180,39 +183,51 @@ Các bài tập cần:
 - Thực tế và có tính ứng dụng
 - Phát triển tư duy phản biện";
 
-            try
-            {
-                var messages = new List<ChatMessage>
-                {
-                    new SystemChatMessage(systemPrompt),
-                    new UserChatMessage(userPrompt)
-                };
+    try
+    {
+        Console.WriteLine($"[OpenAI] Calling API with model: {_model}");
+        Console.WriteLine($"[OpenAI] API Key (first 10 chars): {_apiKey?.Substring(0, Math.Min(10, _apiKey?.Length ?? 0))}...");
+        
+        var messages = new List<ChatMessage>
+        {
+            new SystemChatMessage(systemPrompt),
+            new UserChatMessage(userPrompt)
+        };
 
-                var completionOptions = new ChatCompletionOptions
-                {
-                    MaxOutputTokenCount = _maxTokens,
-                    Temperature = _temperature
-                };
+        var completionOptions = new ChatCompletionOptions
+        {
+            MaxOutputTokenCount = _maxTokens,
+            Temperature = _temperature
+        };
 
-                var completion = await _chatClient.CompleteChatAsync(messages, completionOptions);
-                var responseContent = completion.Value.Content[0].Text;
+        var completion = await _chatClient.CompleteChatAsync(messages, completionOptions);
+        var responseContent = completion.Value.Content[0].Text;
 
-                // Parse JSON response
-                var suggestions = JsonSerializer.Deserialize<List<AssignmentSuggestion>>(
-                    responseContent,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
-                );
+        Console.WriteLine($"[OpenAI] Response received successfully");
 
-                return suggestions ?? new List<AssignmentSuggestion>();
-            }
-            catch (Exception ex)
-            {
-                // Log error
-                Console.WriteLine($"OpenAI API Error: {ex.Message}");
-                throw new Exception("Không thể kết nối với OpenAI API. Vui lòng thử lại sau.", ex);
-            }
+        // Parse JSON response
+        var suggestions = JsonSerializer.Deserialize<List<AssignmentSuggestion>>(
+            responseContent,
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+        );
+
+        return suggestions ?? new List<AssignmentSuggestion>();
+    }
+    catch (Exception ex)
+    {
+        // Log chi tiết lỗi
+        Console.WriteLine($"[OpenAI] ERROR Type: {ex.GetType().Name}");
+        Console.WriteLine($"[OpenAI] ERROR Message: {ex.Message}");
+        Console.WriteLine($"[OpenAI] ERROR StackTrace: {ex.StackTrace}");
+        
+        if (ex.InnerException != null)
+        {
+            Console.WriteLine($"[OpenAI] INNER ERROR: {ex.InnerException.Message}");
         }
-
+        
+        throw new Exception($"Không thể kết nối với OpenAI API: {ex.Message}", ex);
+    }
+}
         public async Task<List<Question>> GenerateQuestionsAsync(string topic, string difficulty, int count = 10) 
         { 
             var difficultyText = difficulty.ToLower() switch
