@@ -70,7 +70,7 @@
                 <i class="bi bi-list-ul"></i> Danh sách bài nộp
             </h5>
             <div>
-                <a asp-action="BulkCheckPlagiarism" asp-route-id="@Model.AssignmentID" 
+                <a asp-controller="Assignment" asp-action="BulkCheckPlagiarism" asp-route-id="@Model.AssignmentID" 
                    class="btn btn-warning">
                     <i class="bi bi-shield-check"></i> Kiểm tra đạo văn hàng loạt
                 </a>
@@ -87,7 +87,7 @@
                                 <th>Thời gian nộp</th>
                                 <th>Trạng thái</th>
                                 <th>Điểm</th>
-                                <th>Hành động</th>
+                                <th class="text-center">Hành động</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -126,16 +126,16 @@
                                         <div class="btn-group" role="group">
                                             @if (!submission.Score.HasValue)
                                             {
-                                                <a asp-action="AIGrade" asp-route-submissionId="@submission.SubmissionID" 
+                                                <a asp-controller="Assignment" asp-action="AIGrade" asp-route-submissionId="@submission.SubmissionID" 
                                                    class="btn btn-sm btn-primary" title="AI Chấm bài">
                                                     <i class="bi bi-robot"></i>
                                                 </a>
                                             }
-                                            <a asp-action="CheckPlagiarism" asp-route-submissionId="@submission.SubmissionID" 
+                                            <a asp-controller="Assignment" asp-action="CheckPlagiarism" asp-route-submissionId="@submission.SubmissionID" 
                                                class="btn btn-sm btn-warning" title="Kiểm tra đạo văn">
                                                 <i class="bi bi-shield-check"></i>
                                             </a>
-                                            <a asp-action="Grade" asp-route-submissionId="@submission.SubmissionID" 
+                                            <a asp-controller="Assignment" asp-action="Grade" asp-route-submissionId="@submission.SubmissionID" 
                                                class="btn btn-sm btn-@(submission.Score.HasValue ? "secondary" : "success")" 
                                                title="@(submission.Score.HasValue ? "Sửa điểm" : "Chấm điểm")">
                                                 <i class="bi bi-pencil-square"></i>
@@ -159,7 +159,7 @@
     </div>
 
     <div class="mt-3">
-        <a asp-action="Details" asp-route-id="@Model.AssignmentID" class="btn btn-secondary">
+        <a asp-controller="Assignment" asp-action="Details" asp-route-id="@Model.AssignmentID" class="btn btn-secondary">
             <i class="bi bi-arrow-left"></i> Quay lại chi tiết bài tập
         </a>
     </div>

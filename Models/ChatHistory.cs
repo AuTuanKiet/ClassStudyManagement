@@ -1,4 +1,5 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace ClassStudyManagement.Models
 {
@@ -12,7 +13,7 @@ namespace ClassStudyManagement.Models
 
         public int? SubjectID { get; set; }
 
-        [Required]
+        [Required, MaxLength(50)]
         public string Role { get; set; } = string.Empty; // User, Assistant
 
         [Required]
@@ -20,8 +21,8 @@ namespace ClassStudyManagement.Models
 
         public DateTime CreatedAt { get; set; } = DateTime.Now;
 
-        // Navigation properties
-        public User User { get; set; }
+        // Navigation properties - ĐẢM BẢO NULLABLE
+        public User? User { get; set; }
         public Subject? Subject { get; set; }
     }
 }

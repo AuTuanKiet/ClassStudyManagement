@@ -61,6 +61,7 @@ wwwroot\lib\jquery\dist\jquery.slim.js
 wwwroot\lib\jquery\dist\jquery.slim.min.js
 wwwroot\lib\jquery\dist\jquery.slim.min.map
 wwwroot\lib\jquery\LICENSE.txt
+wwwroot\uploads\materials\1d75f84a-c913-4691-b3bc-10353523551e_Chuong_5_6_Fundamentals_of_Multimedia.pdf
 D:\ChuyenDeTongHop\ClassStudyManagement\ClassStudyManagement\wwwroot\css\site.css
 D:\ChuyenDeTongHop\ClassStudyManagement\ClassStudyManagement\wwwroot\favicon.ico
 D:\ChuyenDeTongHop\ClassStudyManagement\ClassStudyManagement\wwwroot\js\site.js

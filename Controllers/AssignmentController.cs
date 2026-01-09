@@ -427,7 +427,7 @@ namespace ClassStudyManagement.Controllers
 
         // GET: Xem danh sách bài nộp của bài tập (Teacher)
         [HttpGet]
-        public IActionResult Submission(int? id)
+        public IActionResult Submissions(int? id) // ĐỔI TÊN TỪ "Submission" THÀNH "Submissions"
         {
             int? userId = HttpContext.Session.GetInt32("UserID");
             string? role = HttpContext.Session.GetString("Role");
@@ -465,7 +465,8 @@ namespace ClassStudyManagement.Controllers
                 TempData["Error"] = "Bạn không có quyền xem bài nộp của bài tập này!";
                 return RedirectToAction("Index");
             }
-            return View(assignment);
+            
+            return View(assignment); // Sẽ tự động tìm Submissions.cshtml
         }
 
         // GET: Chấm điểm bài nộp (Teacher)
@@ -563,7 +564,7 @@ namespace ClassStudyManagement.Controllers
             _db.SaveChanges();
 
             TempData["Success"] = "Chấm điểm bài nộp thành công!";
-            return RedirectToAction("Submission", new { id = submission.AssignmentID });
+            return RedirectToAction("Submissions", new { id = submission.AssignmentID });
         }
 
         // POST: Xóa điểm đã chấm (Teacher)
@@ -610,7 +611,7 @@ namespace ClassStudyManagement.Controllers
             _db.SaveChanges();
 
             TempData["Success"] = "Xóa điểm bài nộp thành công!";
-            return RedirectToAction("Submission", new { id = submission.AssignmentID });
+            return RedirectToAction("Submissions", new { id = submission.AssignmentID });
         }
 
         // GET: AI Suggest Assignments (Teacher)
@@ -934,7 +935,7 @@ namespace ClassStudyManagement.Controllers
             _db.SaveChanges();
 
             TempData["Success"] = "Đã áp dụng điểm AI và chấm bài thành công!";
-            return RedirectToAction("Submission", new { id = submission.AssignmentID });
+            return RedirectToAction("Submissions", new { id = submission.AssignmentID });
         }
 
         // GET: Check Plagiarism - Giao diện kiểm tra đạo văn

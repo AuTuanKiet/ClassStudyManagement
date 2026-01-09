@@ -15,12 +15,12 @@ namespace ClassStudyManagement.Models
         public int ClassID { get; set; }
 
         [Required, MaxLength(255)]
-        public string Title { get; set; }
+        public string Title { get; set; } = string.Empty;
 
         public string? Description { get; set; }
 
         [Required, MaxLength(500)]
-        public string FilePath { get; set; }
+        public string FilePath { get; set; } = string.Empty;
 
         [Required]
         public int UploadedBy { get; set; }
@@ -28,24 +28,30 @@ namespace ClassStudyManagement.Models
         public DateTime UploadedAt { get; set; } = DateTime.Now;
 
         // Navigation properties
-        public Subject Subject { get; set; }
-        public Classroom Class { get; set; }
-        public User Uploader { get; set; }
+        public Subject? Subject { get; set; }
+        public Classroom? Class { get; set; }
+        public User? Uploader { get; set; }
 
         // Computed property để lấy tên file
         [NotMapped]
-        public string FileName => Path.GetFileName(FilePath);
+        public string FileName => string.IsNullOrEmpty(FilePath) ? "" : Path.GetFileName(FilePath);
 
-        // Computed property để lấy extension
+        // Computed property để lấy extension - THÊM NULL CHECK
         [NotMapped]
-        public string FileExtension => Path.GetExtension(FilePath);
+        public string FileExtension => string.IsNullOrEmpty(FilePath) ? "" : Path.GetExtension(FilePath);
 
-        // Computed property để lấy icon theo loại file
+        // Computed property để lấy icon theo loại file - THÊM NULL CHECK
         [NotMapped]
         public string FileIcon
         {
             get
             {
+                // KIỂM TRA NULL/EMPTY TRƯỚC KHI GỌI ToLower()
+                if (string.IsNullOrEmpty(FileExtension))
+                {
+                    return "bi-file-earmark text-muted";
+                }
+
                 return FileExtension.ToLower() switch
                 {
                     ".pdf" => "bi-file-pdf text-danger",
@@ -55,6 +61,7 @@ namespace ClassStudyManagement.Models
                     ".zip" or ".rar" => "bi-file-zip text-secondary",
                     ".jpg" or ".jpeg" or ".png" or ".gif" => "bi-file-image text-info",
                     ".mp4" or ".avi" or ".mov" => "bi-file-play text-danger",
+                    ".txt" => "bi-file-text text-secondary",
                     _ => "bi-file-earmark text-muted"
                 };
             }
